@@ -1,59 +1,957 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es-MX">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Contenedores y Llantas</title>
 <meta name="theme-color" content="#1f5fa8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cont. y Llantas">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Contenedores y Llantas</title>
 <style>
-  :root{--azul:#1f5fa8;--gris:#2b3440;--suave:#5b6673;--fondo:#ffffff}
-  html,body{margin:0;height:100%;background:var(--fondo);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--gris)}
-  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;
-       padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--fondo)}
-  #portada{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-           background:var(--fondo);transition:opacity .4s;z-index:2;text-align:center;padding:24px;box-sizing:border-box}
-  #portada img{width:132px;height:132px}
-  #portada h1{margin:0;font-size:22px}
-  #portada p{margin:0;color:var(--suave);font-size:15px}
-  .barra{width:140px;height:4px;border-radius:4px;background:#e3e9f0;overflow:hidden}
-  .barra i{display:block;width:40%;height:100%;background:var(--azul);border-radius:4px;animation:ir 1.1s ease-in-out infinite}
-  @keyframes ir{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-  #sinred{display:none}
-  .btn{display:inline-block;margin-top:8px;padding:14px 22px;border-radius:12px;background:var(--azul);color:#fff;text-decoration:none;font-weight:700;border:0;font-size:16px}
-  .oculto{opacity:0;pointer-events:none}
+:root{--bg:#f4f2ee;--card:#fff;--ink:#1d2329;--soft:#5b646d;--line:#d9d5cd;--acc:#2e7d32;--ok:#1f7a3a;--okbg:#e7f4ea;--bad:#b42318;--badbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4d6}
+@media(prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1f2327;--ink:#eef0f2;--soft:#a7b0b8;--line:#343a40;--ok:#5cc77d;--okbg:#1d3324;--bad:#ff8a7a;--badbg:#3a2220;--warn:#f3c46b;--warnbg:#3a3020}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 120px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:21px;line-height:1.1;margin:0}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px}
+.status{font-size:14px;color:var(--soft);margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.lbl{display:block;font-weight:700;font-size:19px;margin:18px 0 8px}
+.lbl:first-child{margin-top:0}
+.hint{font-weight:400;color:var(--soft);font-size:15px}
+input,textarea,select{width:100%;font:inherit;font-size:19px;min-height:56px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:80px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{font-weight:700;font-size:20px;min-height:60px;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;padding:0 16px}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn.small{font-size:16px;min-height:44px;width:auto;padding:0 14px}
+.btn:disabled{opacity:.6}
+.stack{display:grid;gap:10px}
+.big{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:84px;padding:12px 18px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-size:22px;font-weight:700}
+.big small{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.big .ic{font-size:34px;width:44px;text-align:center;flex:none}
+.big .n{margin-left:auto;background:var(--acc);color:#fff;border-radius:99px;padding:2px 12px;font-size:17px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;font-size:17px}
+.seg button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}
+.seg button.bad[aria-pressed=true]{border-color:var(--bad);background:var(--bad)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row>.btn.small{flex:none}
+.chip{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+.chip .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.chip .x{border:0;background:none;font-size:22px;color:var(--soft);min-width:44px;min-height:44px}
+.aviso{border-radius:12px;padding:10px 12px;font-size:16px;margin-top:8px}
+.aviso.warn{background:var(--warnbg);color:var(--warn)}
+.aviso.bad{background:var(--badbg);color:var(--bad)}
+.aviso.ok{background:var(--okbg);color:var(--ok)}
+.firma{position:relative;height:170px;border:2px dashed var(--line);border-radius:12px;background:#fff}
+.firma canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.firma span{position:absolute;left:0;right:0;top:45%;text-align:center;color:#9aa;pointer-events:none}
+.foto img{max-width:100%;border-radius:12px;margin-top:8px}
+.pos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pos button{min-height:66px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:left;padding:6px 10px;font-size:15px}
+.pos button b{display:block;font-size:17px}
+.pos button.vacia{border-style:dashed;color:var(--soft)}
+.pos button.dup{border-color:var(--bad);background:var(--badbg)}
+.pos button.no{opacity:.35;pointer-events:none}
+.lista .it{padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.lista .it:last-child{border:0}
+.tag{display:inline-block;border-radius:8px;padding:1px 8px;font-size:14px;font-weight:700}
+.tag.venc{background:var(--badbg);color:var(--bad)} .tag.hoy{background:var(--warnbg);color:var(--warn)} .tag.otro{background:var(--bg);color:var(--soft)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto}
+.err{color:var(--bad);font-weight:700;margin-top:8px}
+.hide{display:none!important}
+.center{text-align:center}
+.folio{font-size:34px;font-weight:700;margin:6px 0}
+/* ---- Oficina ---- */
+body.ancho .wrap{max-width:980px}
+.tabs{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto}
+.tabs button{flex:none;min-height:46px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:var(--card);font-weight:700;font-size:16px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi .k{font-size:14px;color:var(--soft);font-weight:700}
+.kpi .v{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi.ok .v{color:var(--ok)} .kpi.warn .v{color:var(--warn)} .kpi.bad .v{color:var(--bad)}
+.av{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.av:last-child{border:0}
+.av .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--warn)}
+.av.alto .dot{background:var(--bad)}
+.av small{display:block;color:var(--soft);font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+table.t th{text-align:left;color:var(--soft);font-size:13px;font-weight:700;padding:6px 6px;border-bottom:2px solid var(--line)}
+table.t td{padding:7px 6px;border-bottom:1px solid var(--line)}
+table.t td.n,table.t th.n{text-align:right}
+td.cero{color:var(--bad);font-weight:700}
+.barras{display:grid;gap:6px}
+.barra{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:14px}
+.barra .b{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--bg)}
+.barra .b span{display:block;height:100%}
+.ley{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:8px}
+.ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.c-e{background:#2f6fb5} .c-r{background:#2e9d4a} .c-l{background:#d08a1c}
+.grid2o{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.grid2o>.card{margin:0}
+h3{font-size:17px;margin:0 0 10px}
+.big .ic svg{width:44px;height:38px;display:block}
+.seg3{grid-template-columns:1fr 1fr 1fr}
+.seg3 button{font-size:15px;padding:0 4px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo .big{flex-direction:column;align-items:flex-start;gap:6px;min-height:104px;font-size:21px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:20px 0 8px}
+.sec h2{margin:0;font-size:22px}
+.sec .n{background:var(--acc);color:#fff;border-radius:99px;padding:1px 10px;font-size:16px;vertical-align:3px}
+.pend{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-left-width:8px;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.pend.venc{border-left-color:var(--bad)} .pend.hoy{border-left-color:#e0a000} .pend.otro{border-left-color:var(--line)}
+.pend .ptop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pend b{font-size:19px;display:block}
+.pend .det{font-size:16px;color:var(--soft)}
+.espera{font-size:14px;font-weight:700;color:var(--soft)}
+.espera.warn{color:var(--warn)} .espera.bad{color:var(--bad)}
+.fotoBtn{display:flex;align-items:center;justify-content:center;gap:10px}
+.ok-txt{color:var(--ok);font-weight:700}
+.hb{display:grid;grid-template-columns:minmax(90px,160px) 1fr 40px;gap:8px;align-items:center;font-size:14px;margin-bottom:6px}
+.hb .b{height:16px;border-radius:4px;background:var(--bg);overflow:hidden}
+.hb .b span{display:block;height:100%}
+.c-des{background:#2f6fb5} .c-dan{background:#c4442f} .c-otr{background:#9aa3ab} .c-com{background:#2e7d32} .c-ren{background:#d08a1c}
+.cols{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:18px}
+.cols .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--soft);min-width:0}
+.cols .c .st{width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden}
+.cols .c .st span{display:block;min-height:0}
+.cols .c .v{font-size:11px;color:var(--ink);white-space:nowrap}
+.cols .c .m{margin-top:4px;white-space:nowrap}
+.lock{font-size:48px;text-align:center}
 </style>
 </head>
 <body>
-<div id="portada" role="status" aria-live="polite">
-  <img src="logo.svg" alt="Logo Contenedores y Llantas">
-  <h1>Contenedores y Llantas</h1>
-  <div id="cargando"><p>Cargando…</p><div class="barra" style="margin:12px auto 0"><i></i></div></div>
-  <div id="sinred"><p>No hay señal en este momento.<br>Lo que captures se guarda en el teléfono y se envía cuando regrese.</p>
-    <button class="btn" onclick="location.reload()">Reintentar</button></div>
+<div class="wrap">
+  <header>
+    <div><h1>Contenedores y Llantas</h1><p class="status" id="quien"></p></div>
+    <button class="btn alt small hide" id="salir" onclick="salir()">Salir</button>
+  </header>
+  <div id="cola" class="aviso warn hide"></div>
+  <main id="v"><div class="card"><p>Cargando la app… (v1.5)</p><p class="hint">Si este mensaje no cambia, revisa tu señal y vuelve a abrir la app.</p></div></main>
 </div>
-<iframe id="app" title="Contenedores y Llantas" allow="camera; geolocation; clipboard-write"></iframe>
+<div class="bar hide" id="bar"><div class="in"><button class="btn" id="barBtn"></button></div></div>
+
 <script src="config.js"></script>
 <script>
-const APP_URL = (window.APP_URL || '').trim();
-const fr = document.getElementById('app'), portada = document.getElementById('portada');
-function quitarPortada(){ portada.classList.add('oculto'); }
-if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(APP_URL)) {
-  document.getElementById('cargando').innerHTML = '<p>Falta poner la liga de la app en el archivo <b>config.js</b>.</p>';
-} else if (!navigator.onLine) {
-  document.getElementById('cargando').style.display = 'none';
-  document.getElementById('sinred').style.display = 'block';
-} else {
-  fr.onload = () => setTimeout(quitarPortada, 600);
-  fr.src = APP_URL;
-  setTimeout(quitarPortada, 12000);
+/* La liga del script sale de config.js (no se toca). Las pantallas se arman aquí mismo, sin pasar por la página de Google. */
+window.API_URL = /^https:\/\/script\.google\.com\/.+\/exec$/.test(String(window.APP_URL || '').trim()) ? String(window.APP_URL).trim() : '';
+</script>
+<script>
+/* ============ utilidades ============ */
+const S = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+/* Conexión con el servidor. Desde GitHub (window.API_URL) va directo por fetch; abierta desde Google, por google.script.run. */
+const run = (fn, ...args) => window.API_URL ? api(fn, args)
+  : new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args));
+async function api(fn, args){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90e3);
+  let x;
+  try {
+    const r = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify({ fn, args }), redirect: 'follow', signal: ctl.signal });
+    if (!r.ok) throw new Error('Sin conexión (' + r.status + ')');
+    x = await r.json();
+  } catch(e){ throw new Error('Sin conexión'); }
+  finally { clearTimeout(t); }
+  if (!x.ok) throw new Error(x.error);
+  return x.r;
 }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+let yo = S.get('yo', null), pin = S.get('pin', ''), D = {}, F = {};
+const disp = S.get('disp', null) || (S.set('disp', uid()), S.get('disp', 'x'));
+
+let nVista = 0;   // cambia con cada pantalla: sirve para no redibujar si el usuario ya se movió a otra
+function vista(html, barra, accion){
+  nVista++;
+  $('v').innerHTML = html; window.scrollTo(0, 0);
+  $('bar').classList.toggle('hide', !barra);
+  if (barra){ $('barBtn').textContent = barra; $('barBtn').disabled = false; $('barBtn').onclick = accion; }
+  $('salir').classList.toggle('hide', !yo);
+  $('quien').textContent = yo ? yo.nombre + (yo.oficina && yo.nombre !== 'Oficina' ? ' · oficina' : '') : '';
+}
+/* Iconos: contenedor de basura (tipo frontal), equipo de cómputo (oficina) y llanta */
+const IC = {
+  cont: '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 13h38l-4 21H9z" fill="#2e7d32"/><path d="M3 8.5h42l-2 5H5z" fill="#1b4d20"/>' +
+    '<rect x="11" y="18" width="26" height="2.4" rx="1.2" fill="#fff" opacity=".35"/><rect x="12" y="24" width="24" height="2.4" rx="1.2" fill="#fff" opacity=".35"/>' +
+    '<rect x="0" y="15" width="6" height="4" rx="1" fill="#1b4d20"/><rect x="42" y="15" width="6" height="4" rx="1" fill="#1b4d20"/>' +
+    '<circle cx="13" cy="36" r="3.2" fill="#37474f"/><circle cx="35" cy="36" r="3.2" fill="#37474f"/></svg>',
+  ofi: '<svg viewBox="0 0 48 40" aria-hidden="true"><rect x="3" y="2" width="42" height="27" rx="3" fill="#37474f"/><rect x="6" y="5" width="36" height="21" rx="1" fill="#e3f2fd"/>' +
+    '<rect x="10" y="17" width="5" height="6" fill="#1e88e5"/><rect x="18" y="13" width="5" height="10" fill="#43a047"/><rect x="26" y="9" width="5" height="14" fill="#fb8c00"/>' +
+    '<rect x="34" y="14" width="5" height="9" fill="#1e88e5"/><path d="M20 29h8l2 5H18z" fill="#607d8b"/><rect x="11" y="34" width="26" height="3.5" rx="1.7" fill="#607d8b"/></svg>',
+  llan: '🛞'
+};
+const ic = k => `<span class="ic">${IC[k]}</span>`;
+/* Pendientes: atraso contra la fecha programada y tiempo de espera desde que se solicitó */
+const ESPERA_AMARILLO = 3, ESPERA_ROJO = 5;
+function hoy0(){ const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function diasEntre(a, b){ return Math.round((a - b) / 864e5); }
+function estadoPend(p){
+  const h = hoy0(), r = {};
+  if (p.fecha){ const d = diasEntre(h, p.fecha);
+    if (d > 0){ r.txt = 'ATRASADO ' + d + (d === 1 ? ' día' : ' días'); r.cls = 'venc'; r.orden = -d; }
+    else if (d === 0){ r.txt = 'HOY'; r.cls = 'hoy'; r.orden = 0; }
+    else { r.txt = d === -1 ? 'Mañana' : 'En ' + (-d) + ' días'; r.cls = 'otro'; r.orden = 1 - d; } }
+  else { r.txt = 'Sin fecha'; r.cls = 'otro'; r.orden = 999; }
+  if (p.sol){ const e = Math.max(0, diasEntre(h, p.sol)); r.espera = e; r.esperaTxt = e === 0 ? 'Solicitado hoy' : '⏱ ' + e + (e === 1 ? ' día' : ' días') + ' esperando';
+    r.esperaCls = e >= ESPERA_ROJO ? 'bad' : e >= ESPERA_AMARILLO ? 'warn' : ''; }
+  else { r.espera = -1; r.esperaTxt = ''; r.esperaCls = ''; }
+  return r;
+}
+function ordenarPend(P){ return P.map((p, i) => ({ p, i, e: estadoPend(p) })).sort((a, b) => a.e.orden - b.e.orden || b.e.espera - a.e.espera); }
+const iconoTipo = t => t === 'Recolección' ? '📥' : t === 'Cambio' ? '🔁' : t === 'Mantenimiento' ? '🔧' : '📤';
+const dinero = v => v === null || v === undefined || v === '' ? '—' : '$' + Math.round(v).toLocaleString('es-MX');
+const fechaCorta = ms => ms ? new Date(ms).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : '—';
+function errorDe(e){ return String(e && e.message || e).replace(/^Error:\s*/, ''); }
+function sesionVencida(e){ if (/PIN incorrecto/.test(errorDe(e))){ salir(); return true; } return false; }
+
+/* ============ cola sin señal ============ */
+function verCola(){ const q = S.get('cola', []); $('cola').classList.toggle('hide', !q.length); $('cola').textContent = q.length + ' registro(s) guardados en el teléfono. Se envían solos cuando haya señal.'; }
+async function enviarCola(){
+  const q = S.get('cola', []); if (!q.length) return verCola();
+  const resto = [];
+  for (const x of q){
+    try { await run(x.fn, pin, x.r); }
+    catch(e){ if (/Falta|no válido|Sin acceso|Ya existe|repetido/.test(errorDe(e))) continue; resto.push(x); }
+  }
+  S.set('cola', resto); verCola();
+}
+window.addEventListener('online', enviarCola);
+
+/* ============ PIN ============ */
+function pantallaPin(msg){
+  yo = null;
+  vista(`<div class="card"><h2>Escribe tu PIN</h2><p class="hint">El que te dio la oficina para esta app.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    <div class="err" id="perr">${esc(msg || '')}</div></div>`, 'Entrar', entrar);
+  $('pin').focus(); $('pin').onkeydown = e => { if (e.key === 'Enter') entrar(); };
+}
+async function entrar(){
+  const p = $('pin').value.trim(); if (!p) return;
+  $('barBtn').disabled = true; $('barBtn').textContent = 'Revisando…';
+  try {
+    const r = await run('entrar', p, disp);
+    if (!r.ok) return pantallaPin(r.bloqueo ? 'Demasiados intentos. Espera ' + r.bloqueo + ' minutos.' : 'PIN incorrecto. Te quedan ' + r.quedan + ' intento(s).');
+    yo = r; pin = p; S.set('yo', yo); S.set('pin', pin); despuesDeEntrar(); adelantar(); enviarCola();
+  } catch(e){ pantallaPin('Sin conexión. Intenta de nuevo.'); }
+}
+function salir(){ document.body.classList.remove('ancho'); O = null; cerrarCandado(); S.set('yo', null); S.set('pin', ''); pin = '';
+  D = {}; cargandoC = cargandoL = null; S.set('dc', null); S.set('dl', null); S.set('ofi', null); pantallaPin(); }   // lo guardado era de esta persona: no se le muestra al siguiente
+
+/* ============ INICIO ============ */
+const BTN = {
+  ofi: () => `<button class="big" onclick="oficina()">${ic('ofi')}<span>Oficina<small>🔒 Avisos y métricas · pide PIN</small></span></button>`,
+  cont: () => `<button class="big" onclick="menuCont()">${ic('cont')}<span>Contenedores<small>Entregar, recoger, pendientes</small></span></button>`,
+  llan: () => `<button class="big" onclick="menuLlantas()">${ic('llan')}<span>Llantas<small>Compras, montajes, cambios</small></span></button>`
+};
+function inicio(){
+  document.body.classList.remove('ancho');
+  if (!yo) return pantallaPin();
+  if (!yo.oficina && yo.cont && !yo.llan) return menuCont();
+  if (!yo.oficina && yo.llan && !yo.cont) return menuLlantas();
+  if (yo.oficina && !yo.cont && !yo.llan) return oficina();
+  vista(`<div class="stack">${yo.oficina ? BTN.ofi() : ''}${yo.cont ? BTN.cont() : ''}${yo.llan ? BTN.llan() : ''}${LIGA_AVISO()}</div>`);
+}
+/* Aviso de privacidad: se muestra al entrar hasta que el usuario toca "Entendido" (una vez por versión). */
+function despuesDeEntrar(){ return yo && yo.aviso && !yo.avisoVisto ? pantallaAviso(true) : inicio(); }
+function pantallaAviso(obligatorio){
+  const a = yo && yo.aviso; if (!a) return inicio();
+  vista(`<div class="card"><h2>🔒 ${esc(a.titulo)}</h2>${a.parrafos.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+    ${obligatorio ? '<p class="hint center">Toca <b>Entendido</b> para continuar.</p>' : ''}`, obligatorio ? 'Entendido' : '← Regresar', obligatorio ? aceptarAvisoUI : inicio);
+}
+async function aceptarAvisoUI(){
+  $('barBtn').disabled = true;
+  try { await run('aceptarAviso', pin, yo.aviso.ver, disp); yo.avisoVisto = true; S.set('yo', yo); } catch(e){ if (sesionVencida(e)) return; }
+  inicio();
+}
+const LIGA_AVISO = () => '<button class="btn alt small" style="margin-top:4px" onclick="pantallaAviso(false)">Aviso de privacidad</button>';
+function variasSecciones(){ return (yo.cont ? 1 : 0) + (yo.llan ? 1 : 0) + (yo.oficina ? 1 : 0) > 1; }
+
+/* ============ OFICINA: pide PIN de oficina cada vez (vale 15 min, solo en memoria) ============ */
+let O = null, oTab = 'avisos', ofiPin = '', ofiHasta = 0, oN = -1;
+const CANDADO_MIN = 15;
+function abrirCandado(p){ ofiPin = p; ofiHasta = Date.now() + CANDADO_MIN * 60e3; }
+function cerrarCandado(){ ofiPin = ''; ofiHasta = 0; O = null; }
+function pinOficina(tab, msg){
+  document.body.classList.remove('ancho');
+  vista(`<div class="card"><div class="lock">🔒</div><h2 class="center">Sección Oficina</h2>
+    <p class="hint center">Solo para la oficina. Escribe el PIN de oficina.</p>
+    <input id="opin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    <div class="err" id="operr">${esc(msg || '')}</div></div>
+    ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Regresar</button>' : ''}`, 'Entrar a Oficina', () => entrarOfi(tab));
+  $('opin').focus(); $('opin').onkeydown = e => { if (e.key === 'Enter') entrarOfi(tab); };
+}
+async function entrarOfi(tab){
+  const p = $('opin').value.trim(); if (!p) return;
+  $('barBtn').disabled = true; $('barBtn').textContent = 'Revisando…';
+  try {
+    const r = await run('entrarOficina', p, disp);
+    if (!r.ok) return pinOficina(tab, r.bloqueo ? 'Demasiados intentos. Espera ' + r.bloqueo + ' minutos.' : 'Ese PIN no es de oficina. Te quedan ' + r.quedan + ' intento(s).');
+    abrirCandado(p); O = null; oficina(tab);
+  } catch(e){ pinOficina(tab, 'Sin conexión. Intenta de nuevo.'); }
+}
+async function oficina(tab, forzar){
+  if (!ofiPin || Date.now() > ofiHasta){ cerrarCandado(); return pinOficina(tab); }
+  ofiHasta = Date.now() + CANDADO_MIN * 60e3;
+  if (tab) oTab = tab;
+  document.body.classList.add('ancho');
+  if (O && tab && !forzar) return pintarOficina();
+  // Al instante: lo último que se vio en este teléfono, y por detrás se pide lo nuevo
+  O = O || S.get('ofi', null);
+  if (O) pintarOficina(true); else vista('<p class="hint">Cargando avisos y métricas…</p>');
+  oN = nVista;
+  try { O = await run('datosOficina', ofiPin, !!forzar); S.set('ofi', O); }
+  catch(e){
+    if (/PIN incorrecto|Sin acceso/.test(errorDe(e))){ cerrarCandado(); S.set('ofi', null); return pinOficina(tab, 'Ese PIN ya no tiene acceso a Oficina.'); }
+    if (O){ if (nVista === oN) pintarOficina(false, 'Sin conexión: se muestra lo último guardado.'); return; }
+    if (nVista !== oN) return;
+    return vista('<div class="card err">No se pudo cargar: ' + esc(errorDe(e)) + '</div><button class="btn alt" onclick="oficina()">Reintentar</button>');
+  }
+  if (nVista !== oN) return;   // ya se fue a otra pantalla fuera de Oficina
+  const y = window.scrollY; pintarOficina(); window.scrollTo(0, y);
+}
+function pintarOficina(viejo, nota){
+  const tabs = [['avisos', 'Avisos (' + O.totalAvisos + ')'], ['cont', 'Contenedores'], ['act', 'Actividad'], ['llantas', 'Llantas']];
+  const cuerpo = { avisos: oAvisos, cont: oCont, act: oAct, llantas: oLlantas }[oTab]();
+  vista(`<div class="tabs" role="tablist">${tabs.map(t => `<button role="tab" aria-pressed="${t[0] === oTab}" onclick="oficina('${t[0]}')">${esc(t[1])}</button>`).join('')}</div>
+    ${cuerpo}
+    <div class="grid2o" style="margin-top:12px">${yo.cont ? BTN.cont() : ''}${yo.llan ? BTN.llan() : ''}</div>
+    <p class="hint" style="margin-top:12px">${viejo ? '⏳ Actualizando… · ' : ''}${nota ? esc(nota) + ' · ' : ''}Datos de ${esc(O.generado)} · <a href="#" onclick="oficina(null,true);return false">actualizar</a> · <a href="#" onclick="cerrarCandado();inicio();return false">🔒 cerrar Oficina</a></p>
+`);
+  oN = nVista;
+}
+function kpi(k, v, cls){ return `<div class="kpi ${cls || ''}"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`; }
+function oAvisos(){
+  const s = O.sync, T = O.cont.totales;
+  const ksync = s.min === null ? kpi('Copia a SharePoint', 'sin correr', 'bad') : kpi('Última copia', s.min < 60 ? 'hace ' + s.min + ' min' : 'hace ' + Math.round(s.min / 60) + ' h', s.ok && s.min <= 90 ? 'ok' : 'bad');
+  return `<div class="kpis">
+    ${kpi('Disponibles', T['Disponible'], T['Disponible'] ? 'ok' : 'bad')}
+    ${kpi('Por reparar', T['Por reparar'] + T['En taller'], 'warn')}
+    ${kpi('Pendientes vencidos', O.pend.vencidos, O.pend.vencidos ? 'bad' : 'ok')}
+    ${kpi('Pendientes para hoy', O.pend.hoy, O.pend.hoy ? 'warn' : '')}
+    ${ksync}</div>
+    <div class="card">${O.avisos.length ? O.avisos.map(a => `<div class="av ${a.nivel}"><span class="dot"></span><div>${esc(a.txt)}<small>${esc(a.area)}${a.cuando ? ' · ' + esc(a.cuando) : ''}</small></div></div>`).join('')
+      : '<p>Sin avisos. Todo en orden. 👍</p>'}
+    ${O.totalAvisos > O.avisos.length ? '<p class="hint">Se muestran ' + O.avisos.length + ' de ' + O.totalAvisos + '.</p>' : ''}</div>`;
+}
+function oCont(){
+  const T = O.cont.totales;
+  return `<button class="btn" style="margin-bottom:12px" onclick="formPend()">➕ Nuevo pendiente</button>
+    <div class="kpis">${kpi('Disponibles', T['Disponible'], 'ok')}${kpi('Por reparar', T['Por reparar'], 'warn')}${kpi('En taller', T['En taller'], 'warn')}${kpi('Con clientes', T['Con cliente'])}
+    ${kpi('Pendientes abiertos', O.pend.abiertos)}</div>
+    <div class="card"><h3>Por tamaño</h3><table class="t"><tr><th>Tamaño</th><th class="n">Disponibles</th><th class="n">Por reparar / taller</th><th class="n">Con clientes</th></tr>
+    ${O.cont.porCap.map(r => `<tr><td>${esc(r[0])}</td><td class="n ${r[1] ? '' : 'cero'}">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')}</table>
+    <p class="hint">Rojo = no hay disponibles de ese tamaño. Incluye lo capturado en la app que aún no pasa al Excel.</p></div>
+    <div class="card"><h3>Pendientes abiertos · más atrasados primero</h3><div style="overflow-x:auto"><table class="t">
+      <tr><th>Estado</th><th>Cliente</th><th>Qué</th><th>Chofer</th><th>Solicitado</th><th class="n">Esperando</th><th>Programado</th></tr>
+      ${ordenarPend(O.pend.lista || []).map(({ p, e }) => `<tr><td><span class="tag ${e.cls}">${esc(e.txt)}</span></td><td>${esc(p.cli)}<br><span class="hint">${esc(p.n)}${p.est === 'Parcial' ? ' · parcial' : ''}${p.enApp ? ' · ' + p.enApp + ' en app' : ''}</span></td>
+        <td>${iconoTipo(p.tipo)} ${esc(p.tipo)} · ${esc(p.cant)} × ${esc(p.cap || 'cualquiera')}</td><td>${esc(p.chofer || 'cualquiera')}</td>
+        <td>${fechaCorta(p.sol)}</td><td class="n"><span class="espera ${e.esperaCls}">${e.espera >= 0 ? e.espera + ' d' : '—'}</span></td><td>${fechaCorta(p.fecha)}</td></tr>`).join('')
+        || '<tr><td colspan="7">Sin pendientes abiertos. 👍</td></tr>'}</table></div>
+      <p class="hint">Esperando = días desde la fecha de solicitud. Amarillo desde ${ESPERA_AMARILLO} días, rojo desde ${ESPERA_ROJO}.</p></div>`;
+}
+/* Nuevo pendiente: se escribe directo en PENDIENTES del Excel y los choferes lo ven al momento. */
+async function formPend(){
+  if (!ofiPin || Date.now() > ofiHasta){ cerrarCandado(); return pinOficina('cont'); }
+  if (!D.c){ vista('<p class="hint">Cargando…</p>'); await cargarCont().catch(() => {}); }
+  const clientes = (D.c && D.c.clientes) || [], caps = (D.c && D.c.capacidades && D.c.capacidades.length ? D.c.capacidades : ['200 L', '1 m³ plástico', '1.5 m³', '2.5 m³', '3 m³', '6 m³', '15 m³', '22 m³', '30 m³', '40 m³', 'Plataforma']);
+  const hoy = new Date(), iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  F = { tipo: '', uid: uid() };
+  document.body.classList.remove('ancho');
+  vista(`<h2>➕ Nuevo pendiente</h2>
+    <div class="card"><label class="lbl" for="pCli">Cliente <span class="hint" id="pCliHint"></span></label>
+      <input id="pCli" list="lcli" autocomplete="off" placeholder="Escribe para buscar">
+      <datalist id="lcli">${clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><div id="pCliAv"></div>
+      <label class="lbl">¿Qué hay que hacer?</label>
+      <div class="seg" id="pTipo">${['Entrega', 'Recolección', 'Cambio', 'Mantenimiento'].map(t => `<button aria-pressed="false" onclick="tipoPend(this,'${t}')">${iconoTipo(t)} ${t}</button>`).join('')}</div>
+      <div class="duo" style="margin-top:4px"><div><label class="lbl" for="pCap">Capacidad</label>
+        <select id="pCap"><option value="">Cualquier tamaño</option>${caps.map(c => `<option>${esc(c)}</option>`).join('')}</select></div>
+        <div><label class="lbl" for="pCant">Cantidad</label><input id="pCant" type="number" inputmode="numeric" min="1" max="50" value="1"></div></div>
+      <label class="lbl" for="pFecha">Fecha programada <span class="hint">· cuándo se debe hacer</span></label>
+      <input id="pFecha" type="date" value="${iso(hoy)}">
+      <label class="lbl" for="pChofer">Chofer <span class="hint">· vacío = lo ve cualquier chofer</span></label>
+      <select id="pChofer"><option value="">Cualquiera</option>${((O && O.choferes) || []).map(c => `<option>${esc(c)}</option>`).join('')}</select>
+      <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas" placeholder="Ej. llamar antes, dejar junto al andén"></textarea></div>
+    <button class="btn alt" onclick="oficina('cont')">Cancelar</button>`, 'Dar de alta', guardarPendUI);
+  $('pCli').onchange = () => { const v = $('pCli').value.trim();
+    $('pCliAv').innerHTML = v && clientes.indexOf(v) < 0 ? '<div class="aviso warn">Cliente nuevo: se agregará a la hoja CLIENTES del Excel.</div>' : ''; };
+}
+function tipoPend(b, t){
+  F.tipo = t; [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  const m = t === 'Mantenimiento';
+  $('pCliHint').textContent = m ? '· opcional (solo si es en el cliente)' : '';
+  $('notas').placeholder = m ? 'Qué hay que hacerle y a qué contenedores. Ej. pintar 3M-045 y 3M-046' : 'Ej. llamar antes, dejar junto al andén';
+}
+async function guardarPendUI(){
+  const r = { cliente: $('pCli').value.trim(), tipo: F.tipo, cap: $('pCap').value, cant: $('pCant').value, fecha: $('pFecha').value,
+    chofer: $('pChofer').value, notas: $('notas').value.trim(), uid: F.uid };
+  const err = !r.tipo ? 'Elige qué hay que hacer.' : !r.cliente && r.tipo !== 'Mantenimiento' ? 'Falta el cliente.'
+    : r.tipo === 'Mantenimiento' && !r.notas ? 'Escribe en Notas qué mantenimiento hay que hacer.' : !(Number(r.cant) >= 1 && Number(r.cant) <= 50) ? 'La cantidad debe ser de 1 a 50.' : '';
+  if (err) return alert(err);
+  $('barBtn').disabled = true; $('barBtn').textContent = 'Guardando en el Excel…';
+  try {
+    const x = await run('guardarPendiente', ofiPin, r);
+    cargarCont().catch(() => {}); O = null;
+    vista(`<div class="card center"><div style="font-size:54px">✅</div><h2>Pendiente dado de alta</h2><div class="folio">${esc(x.folio)}</div>
+      <p class="hint">Ya está en el Excel y los choferes lo ven en la app.${x.nuevoCli ? ' El cliente se agregó a CLIENTES.' : ''}</p></div>`, 'Listo', () => oficina('cont'));
+  } catch(e){
+    if (/PIN incorrecto|Sin acceso/.test(errorDe(e))){ cerrarCandado(); return pinOficina('cont', 'Ese PIN ya no tiene acceso a Oficina.'); }
+    $('barBtn').disabled = false; $('barBtn').textContent = 'Dar de alta';
+    alert(errorDe(e).replace(/^Exception:\s*/, '') || 'Sin conexión. Intenta de nuevo.');
+  }
+}
+function oAct(){
+  const max = Math.max(1, ...O.act.dias.map(d => d[1] + d[2] + d[3])), h = O.act.hoy;
+  return `<div class="kpis">${kpi('Entregas hoy', h.e)}${kpi('Recolecciones hoy', h.r)}${kpi('Movimientos de llantas hoy', h.l)}${kpi('Sin pasar a SharePoint', O.sync.sinPasar, O.sync.sinPasar ? 'warn' : 'ok')}</div>
+    <div class="grid2o"><div class="card"><h3>Últimos 7 días</h3><div class="barras">
+      ${O.act.dias.map(d => { const t = d[1] + d[2] + d[3]; return `<div class="barra"><span>${esc(d[0])}</span><span class="b" title="${d[1]} entregas, ${d[2]} recolecciones, ${d[3]} llantas">
+        <span class="c-e" style="width:${d[1] / max * 100}%"></span><span class="c-r" style="width:${d[2] / max * 100}%"></span><span class="c-l" style="width:${d[3] / max * 100}%"></span></span><b>${t}</b></div>`; }).join('')}</div>
+      <div class="ley"><span><i class="c-e"></i>Entregas</span><span><i class="c-r"></i>Recolecciones</span><span><i class="c-l"></i>Llantas</span></div></div>
+    <div class="card"><h3>Por persona (7 días)</h3><table class="t"><tr><th>Nombre</th><th class="n">Entregas</th><th class="n">Recol.</th><th class="n">Llantas</th><th class="n">Con aviso</th></tr>
+      ${O.act.personas.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n ${r[4] ? 'cero' : ''}">${r[4]}</td></tr>`).join('') || '<tr><td colspan="5">Sin capturas.</td></tr>'}</table></div></div>
+    <div class="card" style="margin-top:12px"><h3>Últimas capturas</h3>${O.recientes.map(x => `<div class="av ${x.aviso ? 'alto' : ''}"><span class="dot" style="${x.aviso ? '' : 'background:var(--line)'}"></span><div>
+      <b>${esc(x.folio)}</b> · ${esc(x.txt)}${x.foto ? ' · <a href="' + esc(x.foto) + '" target="_blank" rel="noopener">foto</a>' : ''}
+      <small>${esc(x.quien)} · ${esc(x.cuando)}${x.aviso ? ' · ⚠ ' + esc(x.aviso) : ''}</small></div></div>`).join('') || '<p>Sin capturas.</p>'}
+    <p class="hint">La app guarda aquí los últimos ${O.sync.diasGoogle} días; el historial completo está en los Excel de SharePoint.</p></div>`;
+}
+function oLlantas(){
+  const E = Object.fromEntries(O.llantas.estados), M = O.metricas;
+  return `<div class="kpis">${kpi('Montadas', E['Montada'] || 0)}${kpi('En almacén', E['En almacén'] || 0, 'ok')}${kpi('Profundidad baja', O.llantas.profBaja, O.llantas.profBaja ? 'bad' : 'ok')}
+    ${kpi('Sin destino', E['Desmontada sin destino'] || 0, E['Desmontada sin destino'] ? 'warn' : 'ok')}${kpi('Posiciones con 2+', O.llantas.posDup, O.llantas.posDup ? 'bad' : 'ok')}</div>
+    ${M ? oMetricas(M) : '<div class="card"><p>Las métricas de duración, causas y gasto aparecen después de la primera copia a SharePoint.</p></div>'}
+    <div class="grid2o"><div class="card"><h3>En almacén por medida</h3><table class="t"><tr><th>Medida</th><th class="n">Llantas</th></tr>
+      ${O.llantas.almacen.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td></tr>`).join('') || '<tr><td colspan="2" class="cero">Sin llantas en almacén</td></tr>'}</table></div>
+    <div class="card"><h3>Todas por estado</h3><table class="t"><tr><th>Estado</th><th class="n">Llantas</th></tr>
+      ${O.llantas.estados.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td></tr>`).join('')}</table></div></div>`;
+}
+function oMetricas(M){
+  const n1 = v => v === null || v === undefined ? '—' : Math.round(v).toLocaleString('es-MX');
+  const dur = d => d === null || d === undefined ? '—' : Math.round(d) + ' días<br><span class="hint">≈ ' + (d / 30.4).toFixed(1) + ' meses</span>';
+  const pct = v => v === null || v === undefined ? '—' : Math.round(v * 100) + '%';
+  const montadas = M.duracion.map(d => d.abiertas + ' ' + d.tipo.toLowerCase() + (d.abiertas === 1 ? '' : 's')).join(', ');
+  /* Causas */
+  const totC = M.causas.reduce((s, c) => s + c[2], 0), maxC = Math.max(1, ...M.causas.map(c => c[2]));
+  const porCat = k => M.causas.filter(c => c[1] === k).reduce((s, c) => s + c[2], 0);
+  const colCat = { 'Desgaste': 'c-des', 'Daño': 'c-dan' };
+  /* Gasto */
+  const G = M.gasto, maxG = Math.max(1, ...G.map(g => g[1] + g[2])), tot12 = G.reduce((s, g) => s + g[1] + g[2], 0), ultimo = G[G.length - 1] || [0, 0, 0];
+  const corto = v => v >= 1000 ? '$' + Math.round(v / 1000) + 'k' : v ? '$' + v : '';
+  return `<div class="card"><h3>¿Cuánto dura una llanta?</h3><div style="overflow-x:auto"><table class="t">
+      <tr><th>Cómo entró</th><th class="n">Llantas medidas</th><th class="n">Duración promedio</th><th class="n">Horas promedio</th><th class="n">mm al retirar (desgaste)</th><th class="n">Se acabaron por daño</th><th class="n">Costo promedio</th><th class="n">Costo por mes de uso</th></tr>
+      ${M.duracion.map(d => `<tr><td><b>${esc(d.tipo)}</b>${d.tipo === 'Seminueva' && d.mmIni ? '<br><span class="hint">entran con ' + d.mmIni.toFixed(1) + ' mm</span>' : ''}</td><td class="n">${d.n}</td><td class="n">${dur(d.dias)}</td><td class="n">${n1(d.horas)}</td>
+        <td class="n">${d.mm === null ? '—' : d.mm.toFixed(1)}</td><td class="n ${d.dano > 0.3 ? 'cero' : ''}">${pct(d.dano)}</td><td class="n">${dinero(d.costo)}</td><td class="n">${dinero(d.costoMes)}</td></tr>`).join('')}</table></div>
+    <p class="hint">Una vida va desde que se monta hasta que se quita por desgaste o daño; si se quita por rotación y se vuelve a montar, sigue contando. Montadas ahora (aún sin terminar): ${esc(montadas)}. Seminueva = se monta usada, con los mm que tenga.</p></div>
+  <div class="grid2o" style="margin-bottom:12px">
+    <div class="card"><h3>Por qué se cambian · últimos 12 meses</h3>
+      ${M.causas.map(c => `<div class="hb"><span>${esc(c[0])}</span><span class="b"><span class="${colCat[c[1]] || 'c-otr'}" style="width:${c[2] / maxC * 100}%"></span></span><b class="n">${c[2]}</b></div>`).join('') || '<p>Sin cambios registrados.</p>'}
+      <div class="ley"><span><i class="c-des"></i>Desgaste ${totC ? Math.round(porCat('Desgaste') / totC * 100) : 0}%</span><span><i class="c-dan"></i>Daño ${totC ? Math.round(porCat('Daño') / totC * 100) : 0}%</span><span><i class="c-otr"></i>Rotación / preventivo</span></div></div>
+    <div class="card"><h3>Unidades con más cambios · 12 meses</h3><table class="t"><tr><th>Unidad</th><th class="n">Por daño</th><th class="n">Por desgaste</th><th class="n">Otros</th><th class="n">Total</th></tr>
+      ${M.unidades.map((u, i) => `<tr><td>${i < 3 && u[1] ? '⚠ ' : ''}${esc(u[0])}</td><td class="n ${i < 3 && u[1] ? 'cero' : ''}">${u[1]}</td><td class="n">${u[2]}</td><td class="n">${u[3]}</td><td class="n"><b>${u[1] + u[2] + u[3]}</b></td></tr>`).join('') || '<tr><td colspan="5">Sin cambios registrados.</td></tr>'}</table>
+      <p class="hint">Ordenadas por cambios por daño: si una unidad se repite, revisar alineación, presión o ruta.</p></div></div>
+  <div class="kpis">${kpi('Gasto este mes', dinero(ultimo[1] + ultimo[2]))}${kpi('Gasto 12 meses', dinero(tot12))}${kpi('Promedio por mes', dinero(tot12 / 12))}${kpi('Llantas compradas 12 meses', G.reduce((s, g) => s + g[3] + g[4], 0))}</div>
+  <div class="card"><h3>Gasto en llantas por mes</h3>
+    <div class="cols">${G.map(g => `<div class="c" title="${esc(g[0])}: compras ${dinero(g[1])} (${g[3]} nuevas, ${g[4]} renovadas) · renovación/reparación ${dinero(g[2])}">
+      <span class="v">${corto(g[1] + g[2])}</span><span class="st" style="height:calc((100% - 34px) * ${(g[1] + g[2]) / maxG})"><span class="c-com" style="flex:${g[1]}"></span><span class="c-ren" style="flex:${g[2]}"></span></span><span class="m">${esc(g[0])}</span></div>`).join('')}</div>
+    <div class="ley"><span><i class="c-com"></i>Compras (precio en catálogo)</span><span><i class="c-ren"></i>Renovación y reparación (costo en MOVIMIENTOS)</span></div>
+    <p class="hint">Con datos del Excel al ${esc(M.generado)}.</p></div>`;
+}
+
+/* ============ CONTENEDORES ============ */
+/* Rápido: se muestra al instante lo último guardado en el teléfono y, por detrás, se pide lo nuevo.
+   Si llega algo distinto y el usuario sigue en esa pantalla, se redibuja sin moverle el scroll. */
+let cargandoC = null, cargandoL = null;
+function cargarCont(){
+  return cargandoC || (cargandoC = run('datosContenedores', pin).then(r => { D.c = r; S.set('dc', r); })
+    .catch(e => { if (sesionVencida(e)) throw e; D.c = D.c || S.get('dc', null) || { contenedores: [], clientes: [], capacidades: [], pendientes: [] }; })
+    .finally(() => { cargandoC = null; }));
+}
+async function alInstante(clave, cargar, pintar){
+  D[clave] = D[clave] || S.get('d' + clave, null);
+  if (D[clave]) pintar(); else vista('<p class="hint">Cargando…</p>');
+  const n = nVista, antes = JSON.stringify(D[clave]);
+  try { await cargar(); } catch(e){ return; }
+  if (nVista !== n || JSON.stringify(D[clave]) === antes) return;
+  const y = window.scrollY; pintar(); window.scrollTo(0, y);
+}
+function menuCont(){ document.body.classList.remove('ancho'); return alInstante('c', cargarCont, pintarMenuCont); }
+function pintarMenuCont(){
+  const L = ordenarPend(D.c.pendientes), atras = L.filter(x => x.e.cls === 'venc').length;
+  vista(`<div class="duo">
+    <button class="big" onclick="formCont('Entrega')"><span class="ic">📤</span><span>Entregar<small>Dejo contenedor</small></span></button>
+    <button class="big" onclick="formCont('Recolección')"><span class="ic">📥</span><span>Recoger<small>Me lo traigo</small></span></button></div>
+    <div class="sec"><h2>Pendientes ${L.length ? '<span class="n">' + L.length + '</span>' : ''}</h2><button class="btn alt small" onclick="menuCont()">↻ Actualizar</button></div>
+    ${atras ? `<div class="aviso bad" style="margin:0 0 8px">${atras} atrasado(s). Atiende primero los de arriba.</div>` : ''}
+    ${L.map(({ p, i, e }) => `<button class="pend ${e.cls}" onclick="atender(${i})">
+      <div class="ptop"><span class="tag ${e.cls}">${esc(e.txt)}</span>${e.esperaTxt ? `<span class="espera ${e.esperaCls}">${esc(e.esperaTxt)}</span>` : ''}</div>
+      <b>${esc(p.cli)}</b><span class="det">${iconoTipo(p.tipo)} ${esc(p.tipo)} · ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}${p.enApp ? ' · ya registrados: ' + p.enApp : ''}</span>
+      ${p.notas ? `<span class="det" style="display:block">${esc(p.notas)}</span>` : ''}</button>`).join('') || '<div class="card">No hay pendientes. 👍</div>'}
+    <div class="stack" style="margin-top:12px"><button class="btn alt" onclick="formMant()">🔧 Mantenimiento de contenedores</button>
+    <button class="btn alt" onclick="verHoy()">Lo que registré hoy</button>
+    ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Cambiar de sección</button>' : LIGA_AVISO()}</div>`);
+}
+function atender(i){
+  const p = D.c.pendientes[i];
+  if (p.tipo === 'Cambio'){
+    return vista(`<h2>${esc(p.cli)}</h2><p>Cambio: primero registra lo que <b>entregas</b> y luego lo que <b>recoges</b>.</p>
+      <div class="stack"><button class="big" onclick="formCont('Entrega',${i})"><span class="ic">📤</span><span>Entregar</span></button>
+      <button class="big" onclick="formCont('Recolección',${i})"><span class="ic">📥</span><span>Recoger</span></button>
+      <button class="btn alt" onclick="menuCont()">← Regresar</button></div>`);
+  }
+  if (p.tipo === 'Mantenimiento') return formMant(i);
+  formCont(p.tipo === 'Recolección' ? 'Recolección' : 'Entrega', i);
+}
+function infoCont(id){ return D.c.contenedores.find(c => String(c[0]).toUpperCase() === id); }
+
+function formCont(mov, iPend){
+  const p = iPend === undefined ? null : D.c.pendientes[iPend];
+  F = { mov, pendiente: p ? p.n : '', items: [], foto: '', firma: '', lat: '', lng: '', uid: uid() };
+  const ent = mov === 'Entrega';
+  vista(`<h2>${ent ? '📤 Entregar' : '📥 Recoger'}</h2>
+    ${p ? `<div class="aviso ok">Pendiente ${esc(p.n)}: ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}</div>` : ''}
+    <div class="card"><label class="lbl" for="cli">Cliente</label>
+      <input id="cli" list="lcli" autocomplete="off" value="${esc(p ? p.cli : '')}" placeholder="Escribe para buscar">
+      <datalist id="lcli">${D.c.clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <div id="cliAv"></div></div>
+    <div class="card"><label class="lbl">Contenedores <span class="hint">· número pintado</span></label>
+      <div class="row"><input id="idc" list="lid" autocomplete="off" autocapitalize="characters" placeholder="Ej. 3M-045">
+        <button class="btn small" onclick="agregarCont()">Agregar</button></div>
+      <datalist id="lid">${D.c.contenedores.map(c => `<option value="${esc(c[0])}">${esc(c[1])} · ${esc(c[2])}</option>`).join('')}</datalist>
+      <button class="btn alt small" style="margin-top:8px" onclick="sinNumero()">No tiene número</button>
+      <div id="items"></div></div>
+    <div class="card"><label class="lbl" for="rec">${ent ? 'Quién recibe' : 'Quién entrega'} <span class="hint">· nombre</span></label>
+      <input id="rec" autocomplete="off">
+      <label class="lbl">Foto <span class="hint">· en este momento, del contenedor ${ent ? 'ya colocado' : 'antes de subirlo'}</span></label>
+      ${campoFoto(true)}
+      <label class="lbl">Firma <span class="hint">· de quien ${ent ? 'recibe' : 'entrega'}</span></label>
+      <div class="firma"><canvas id="firma"></canvas><span id="firmaHint">Firme aquí con el dedo</span></div>
+      <button class="btn alt small" style="margin-top:8px" onclick="limpiarFirma()">Borrar firma</button>
+      <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas"></textarea></div>
+    <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Guardar', guardarCont);
+  $('idc').onkeydown = e => { if (e.key === 'Enter') agregarCont(); };
+  $('cli').onchange = () => { $('cliAv').innerHTML = $('cli').value && D.c.clientes.indexOf($('cli').value.trim()) < 0
+    ? '<div class="aviso warn">Cliente nuevo: la oficina lo dará de alta.</div>' : ''; };
+  prepararFirma(); gps();
+}
+function agregarCont(){
+  const id = $('idc').value.trim().toUpperCase(); if (!id) return;
+  if (F.items.some(x => x.id === id)) { $('idc').value = ''; return; }
+  const c = infoCont(id);
+  F.items.push({ id, cap: c ? c[1] : '', cond: 'Listo', notas: '', est: c ? c[2] : '', ubic: c ? c[3] : '', existe: !!c });
+  $('idc').value = ''; pintarItems();
+}
+function sinNumero(){
+  const caps = D.c.capacidades;
+  $('items').insertAdjacentHTML('beforeend', `<div class="chip" id="snBox"><b>¿De qué tamaño?</b><div class="seg" style="margin-top:8px">
+    ${caps.map(c => `<button onclick="agregarSN('${esc(c)}')">${esc(c)}</button>`).join('')}</div></div>`);
+}
+function agregarSN(cap){ F.items.push({ id: '', cap, cond: 'Listo', notas: 'Sin número', existe: true }); pintarItems(); }
+function avisoItem(x){
+  if (!x.id) return '<div class="aviso warn">Sin número: la oficina le asignará uno.</div>';
+  if (!x.existe) return '<div class="aviso warn">Este número no está en el control. Revisa que esté bien escrito.</div>';
+  const cli = $('cli').value.trim();
+  if (F.mov === 'Entrega' && x.est === 'Con cliente') return `<div class="aviso warn">Según el control está con: ${esc(x.ubic)}</div>`;
+  if (F.mov === 'Entrega' && x.est === 'Por reparar') return '<div class="aviso bad">Está marcado POR REPARAR. ¿Seguro que lo entregas?</div>';
+  if (F.mov === 'Recolección' && x.ubic && cli && x.ubic !== cli) return `<div class="aviso warn">Según el control estaba en: ${esc(x.ubic)}</div>`;
+  return '';
+}
+function pintarItems(){
+  $('items').innerHTML = F.items.map((x, i) => `<div class="chip"><div class="top"><span>${esc(x.id || 'SIN NÚMERO')} <span class="hint">${esc(x.cap)}</span></span>
+    <button class="x" aria-label="Quitar" onclick="F.items.splice(${i},1);pintarItems()">✕</button></div>${avisoItem(x)}
+    ${F.mov === 'Recolección' ? `<div class="seg" style="margin-top:8px"><button aria-pressed="${x.cond === 'Listo'}" onclick="F.items[${i}].cond='Listo';pintarItems()">Bien</button>
+      <button class="bad" aria-pressed="${x.cond === 'Por reparar'}" onclick="F.items[${i}].cond='Por reparar';pintarItems()">Dañado</button></div>
+      ${x.cond === 'Por reparar' ? `<input style="margin-top:8px" placeholder="¿Qué daño tiene?" value="${esc(x.notas)}" oninput="F.items[${i}].notas=this.value">` : ''}` : ''}</div>`).join('');
+}
+async function guardarCont(){
+  if ($('idc').value.trim()) agregarCont();
+  const cli = $('cli').value.trim();
+  const err = !cli ? 'Falta el cliente.' : !F.items.length ? 'Agrega al menos un contenedor.' : !F.foto ? 'Falta la foto. Tómala con la cámara en este momento.' : '';
+  if (err) return alert(err);
+  if (F.mov === 'Recolección' && F.items.some(x => x.cond === 'Por reparar' && !String(x.notas).trim())) return alert('Escribe qué daño tiene el contenedor dañado.');
+  const r = { mov: F.mov, cliente: cli, items: F.items.map(x => ({ id: x.id, cap: x.cap, cond: x.cond, notas: x.notas })), recibe: $('rec').value.trim(),
+    notas: $('notas').value.trim(), pendiente: F.pendiente, foto: F.foto, firma: firmaData(), lat: F.lat, lng: F.lng, uid: F.uid };
+  enviar('guardarContenedores', r, menuCont);
+}
+
+/* ============ MANTENIMIENTO DE CONTENEDORES ============ */
+function formMant(iPend){
+  const p = iPend === undefined ? null : D.c.pendientes[iPend];
+  F = { ids: [], tipos: [], queda: '', foto: '', lat: '', lng: '', pendiente: p ? p.n : '', uid: uid() };
+  const tipos = D.c.mantenimientos || ['Lavado', 'Pintura', 'Cambio de llantas', 'Cambio de tapas', 'Soldadura / lámina', 'Otro'];
+  vista(`<h2>🔧 Mantenimiento</h2>
+    ${p ? `<div class="aviso ok">Pendiente ${esc(p.n)}: ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}${p.cli && p.cli !== 'MANTENIMIENTO' ? ' · ' + esc(p.cli) : ''}${p.notas ? '<br>' + esc(p.notas) : ''}</div>` : ''}
+    <div class="card"><label class="lbl">Contenedores <span class="hint">· puedes agregar varios si se les hizo lo mismo</span></label>
+      <div class="row"><input id="idc" list="lid" autocomplete="off" autocapitalize="characters" placeholder="Ej. 3M-045">
+        <button class="btn small" onclick="agregarMant()">Agregar</button></div>
+      <datalist id="lid">${D.c.contenedores.map(c => `<option value="${esc(c[0])}">${esc(c[1])} · ${esc(c[2])}</option>`).join('')}</datalist>
+      <div id="items"></div></div>
+    <div class="card"><label class="lbl">¿Qué se le hizo? <span class="hint">· marca todo lo que aplique</span></label>
+      <div class="seg" id="mTipos">${tipos.map(t => `<button aria-pressed="false" onclick="tipoMant(this,'${esc(t)}')">${esc(t)}</button>`).join('')}</div>
+      <label class="lbl">¿Cómo queda?</label>
+      <div class="seg" id="mQueda"><button aria-pressed="false" onclick="quedaMant(this,'Listo')">✅ Listo para usar</button>
+        <button aria-pressed="false" onclick="quedaMant(this,'Taller')">🛠️ Sigue en taller</button></div>
+      <label class="lbl" for="mCosto">Costo por contenedor <span class="hint">· opcional, en pesos</span></label>
+      <input id="mCosto" type="number" inputmode="decimal" min="0" placeholder="Ej. 850">
+      <label class="lbl" for="mTaller">Taller o quién lo hizo <span class="hint">· opcional</span></label>
+      <input id="mTaller" autocomplete="off">
+      <label class="lbl">Foto <span class="hint">· opcional, de cómo quedó</span></label>
+      ${campoFoto(true)}
+      <label class="lbl" for="notas">Notas <span class="hint" id="mNotasHint">· opcional</span></label><textarea id="notas"></textarea></div>
+    <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Guardar', guardarMant);
+  $('idc').onkeydown = e => { if (e.key === 'Enter') agregarMant(); };
+  gps();
+}
+function agregarMant(){
+  const id = $('idc').value.trim().toUpperCase(); $('idc').value = '';
+  if (!id || F.ids.indexOf(id) >= 0) return;
+  F.ids.push(id); pintarMant();
+}
+function pintarMant(){
+  $('items').innerHTML = F.ids.map((id, i) => {
+    const c = infoCont(id);
+    const av = !c ? '<div class="aviso warn">Este número no está en el control. Revisa que esté bien escrito.</div>'
+      : c[2] === 'Con cliente' ? `<div class="aviso warn">Según el control está con: ${esc(c[3])}</div>` : '';
+    return `<div class="chip"><div class="top"><span>${esc(id)} <span class="hint">${esc(c ? c[1] + ' · ' + c[2] : '')}</span></span>
+      <button class="x" aria-label="Quitar" onclick="F.ids.splice(${i},1);pintarMant()">✕</button></div>${av}</div>`;
+  }).join('');
+}
+function tipoMant(b, t){
+  const k = F.tipos.indexOf(t); k >= 0 ? F.tipos.splice(k, 1) : F.tipos.push(t);
+  b.setAttribute('aria-pressed', k < 0);
+  $('mNotasHint').textContent = F.tipos.indexOf('Otro') >= 0 ? '· obligatorio: escribe qué es "Otro"' : '· opcional';
+}
+function quedaMant(b, v){ F.queda = v; [...$('mQueda').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }
+function guardarMant(){
+  if ($('idc').value.trim()) agregarMant();
+  const notas = $('notas').value.trim();
+  const err = !F.ids.length ? 'Agrega al menos un contenedor.' : !F.tipos.length ? 'Marca qué se le hizo.' : !F.queda ? 'Elige cómo queda: listo o sigue en taller.'
+    : F.tipos.indexOf('Otro') >= 0 && !notas ? 'Escribe en Notas qué es "Otro".' : '';
+  if (err) return alert(err);
+  enviar('guardarMantenimiento', { ids: F.ids, tipos: F.tipos, queda: F.queda, costo: $('mCosto').value.trim(), taller: $('mTaller').value.trim(),
+    notas, foto: F.foto, lat: F.lat, lng: F.lng, pendiente: F.pendiente, uid: F.uid }, menuCont);
+}
+
+/* ============ LLANTAS ============ */
+function cargarLlantas(){
+  return cargandoL || (cargandoL = run('datosLlantas', pin).then(r => { D.l = r; S.set('dl', r); })
+    .catch(e => { if (sesionVencida(e)) throw e; D.l = D.l || S.get('dl', null) || { llantas: [], unidades: [], causas: [], destinos: [] }; })
+    .finally(() => { cargandoL = null; }));
+}
+function menuLlantas(){ document.body.classList.remove('ancho'); return alInstante('l', cargarLlantas, pintarMenuLlantas); }
+function pintarMenuLlantas(){
+  const u = S.get('ultUnidad', '');
+  vista(`<div class="card"><label class="lbl" for="uni">Unidad</label>
+    <select id="uni" onchange="S.set('ultUnidad',this.value);verUnidad()"><option value="">Elige la unidad</option>
+    ${D.l.unidades.map(x => `<option ${x[0] == u ? 'selected' : ''}>${esc(x[0])}</option>`).join('')}</select>
+    <div id="uniInfo"></div></div>
+    <div id="posGrid"></div>
+    <div class="stack" style="margin-top:12px">
+    <button class="big" style="min-height:70px" onclick="formCompra()"><span class="ic">🧾</span><span>Registrar compra<small>Llantas nuevas o renovadas, con su folio tatuado</small></span></button>
+    <button class="btn alt" onclick="formOtro()">Renovación · garantía · desecho</button>
+    <button class="btn alt" onclick="verHoy()">Lo que registré hoy</button>
+    ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Cambiar de sección</button>' : LIGA_AVISO()}</div>`);
+  verUnidad();
+}
+function unidadSel(){ return D.l.unidades.find(x => String(x[0]) === $('uni').value); }
+function llanta(id){ return D.l.llantas.find(x => String(x[0]).toUpperCase() === String(id).toUpperCase()); }
+function verUnidad(){
+  const u = unidadSel();
+  if (!u){ $('posGrid').innerHTML = ''; $('uniInfo').innerHTML = ''; return; }
+  $('uniInfo').innerHTML = `<p class="hint">Último horómetro: <b>${esc(u[2] || '—')}</b> · toca una posición</p>`;
+  $('posGrid').innerHTML = `<div class="pos">${u[3].map((id, k) => {
+    const n = k + 1, no = id === '—' || n > u[1], dup = /^⚠/.test(id), l = !dup && id ? llanta(id) : null;
+    return `<button class="${no ? 'no' : !id ? 'vacia' : dup ? 'dup' : ''}" onclick="accionPos(${n})"><b>P${n}</b>${no ? '' : !id ? 'vacía' : esc(id) + (l && l[6] !== '' ? ' · ' + esc(l[6]) + ' mm' : '')}</button>`;
+  }).join('')}</div>`;
+}
+function accionPos(n){
+  const u = unidadSel(), id = u[3][n - 1];
+  if (!id) return formLlanta('Montaje', n, '');
+  if (/^⚠/.test(id)) return alert('En P' + n + ' el control tiene 2 o más llantas. Avisa a la oficina para corregirlo; mientras, usa Desmontar y escribe el número de la que quitas.') || formLlanta('Desmontaje', n, '');
+  vista(`<h2>${esc(u[0])} · P${n}</h2><p>${esGallito(id) ? 'Tiene puesto un <b>gallito</b>' : 'Llanta montada: <b>' + esc(id) + '</b>'}</p><div class="stack">
+    <button class="big" onclick="formLlanta('Cambio',${n},'${esc(id)}')"><span class="ic">🔁</span><span>Cambiar<small>Sale esta, entra otra</small></span></button>
+    <button class="big" onclick="formLlanta('Desmontaje',${n},'${esc(id)}')"><span class="ic">⬇️</span><span>Solo quitar<small>Queda vacía</small></span></button>
+    ${esGallito(id) ? '' : `<button class="big" onclick="formLlanta('Inspección',${n},'${esc(id)}')"><span class="ic">📏</span><span>Medir profundidad<small>Inspección</small></span></button>`}
+    <button class="btn alt" onclick="menuLlantas()">← Regresar</button></div>`);
+}
+function opciones(lista, sel){ return '<option value="">Elige</option>' + lista.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
+/* Botones de opción (uno a la vez). grupo = id del contenedor; al elegir llama fn(valor). */
+function botones(grupo, lista, sel, fn){
+  return `<div class="seg ${lista.length === 3 ? 'seg3' : ''}" id="${grupo}">${lista.map(x =>
+    `<button type="button" class="${x === 'Daño' ? 'bad' : ''}" aria-pressed="${x === sel}" onclick="elegir('${grupo}','${esc(x)}',${fn})">${esc(x)}</button>`).join('')}</div>`;
+}
+function elegir(grupo, valor, fn){
+  $(grupo).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === valor));
+  if (fn) fn(valor);
+}
+function formLlanta(tipo, n, idSale){
+  const u = unidadSel();
+  F = { tipo, unidad: u[0], pos: n, uid: uid(), foto: '', sCat: '', eCond: '' };
+  const sale = tipo === 'Cambio' || tipo === 'Desmontaje' || tipo === 'Montaje', entra = tipo === 'Cambio' || tipo === 'Montaje';
+  const med = idSale && llanta(idSale) ? llanta(idSale)[1] : '';
+  const almacen = D.l.llantas.filter(l => l[3] === 'En almacén' && (!med || l[1] === med));
+  const titulo = { Cambio: '🔁 Cambio de llanta', Desmontaje: '⬇️ Quitar llanta', Montaje: '⬆️ Montar llanta', Inspección: '📏 Medir profundidad' }[tipo];
+  vista(`<h2>${titulo}</h2><p class="hint">${esc(u[0])} · posición P${n} · ${new Date().toLocaleDateString('es-MX', { dateStyle: 'medium' })}</p>
+    ${tipo !== 'Inspección' ? `<div class="card"><label class="lbl" for="horo">Horómetro de la unidad</label>
+      <input id="horo" type="number" inputmode="decimal" placeholder="Último: ${esc(u[2] || '—')}"><div id="horoAv"></div></div>` : ''}
+    ${tipo === 'Inspección' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
+      <label class="lbl" for="sProf">Profundidad (mm)</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
+    ${sale ? `<div class="card"><label class="lbl" for="sId">Llanta que sale${tipo === 'Montaje' ? ' <span class="hint">· solo si había una puesta</span>' : ''}</label>
+      <input id="sId" autocapitalize="characters" autocomplete="off" placeholder="Folio o GALLITO" value="${esc(idSale)}" oninput="actSale()">
+      <button type="button" class="btn alt small" style="margin-top:8px" onclick="ponerGallito('sId')">🐓 Es gallito</button>
+      <div id="sDet"><label class="lbl">¿Por qué se quita?</label>${botones('sCat', ['Desgaste', 'Daño', 'Otro'], '', 'causaCat')}
+      <div id="sCausaBox"></div>
+      <label class="lbl" for="sProf">mm que tiene al retirarla <span class="hint" id="sProfHint">· opcional</span></label><input id="sProf" type="number" inputmode="decimal">
+      <label class="lbl" for="sDest">¿A dónde va?</label><select id="sDest">${opciones(D.l.destinos)}</select></div></div>` : ''}
+    ${entra ? `<div class="card"><label class="lbl" for="eId">Llanta que entra <span class="hint">· folio tatuado${med ? ' · ' + esc(med) : ''}</span></label>
+      <input id="eId" list="lalm" autocapitalize="characters" autocomplete="off" placeholder="Folio o GALLITO" oninput="actEntra()">
+      <datalist id="lalm"><option value="GALLITO">Gallito (sin folio)</option>${almacen.map(l => `<option value="${esc(l[0])}">${esc(l[2])} ${esc(l[1])} · ${esc(l[7] || '')}</option>`).join('')}</datalist>
+      <button type="button" class="btn alt small" style="margin-top:8px" onclick="ponerGallito('eId')">🐓 Es gallito</button><div id="eAv"></div>
+      <div id="eDet"><label class="lbl">¿Cómo entra?</label>${botones('eCond', D.l.condiciones || ['Nueva', 'Renovada', 'Seminueva'], '', 'condEntra')}
+      <label class="lbl" for="eProf">mm al montarla <span class="hint" id="eProfHint">· opcional</span></label><input id="eProf" type="number" inputmode="decimal"></div></div>` : ''}
+    <div class="card"><label class="lbl">Foto <span class="hint">· opcional</span></label>${campoFoto(false)}
+      <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas"></textarea></div>
+    <button class="btn alt" onclick="menuLlantas()">Cancelar</button>`, 'Guardar', guardarLlanta);
+  if ($('horo')) $('horo').oninput = () => { const v = Number($('horo').value), ult = Number(u[2]);
+    $('horoAv').innerHTML = v && ult && v < ult ? '<div class="aviso bad">Es menor al último horómetro (' + esc(u[2]) + '). Revísalo.</div>' : ''; };
+  if ($('eId')) $('eId').onchange = () => { const v = $('eId').value.trim(), l = llanta(v);
+    if (esGallito(v)) return actEntra();
+    $('eAv').innerHTML = !v ? '' : !l ? '<div class="aviso warn">Ese folio no está en el control. Si es nueva, primero registra la compra.</div>'
+      : l[3] !== 'En almacén' ? '<div class="aviso warn">Según el control está: ' + esc(l[3]) + ' ' + esc(l[4]) + '</div>' : '';
+    if (l && l[7]) elegir('eCond', l[7], condEntra); };
+  if ($('sId')) actSale();
+}
+/* Gallito: llanta provisional sin folio. No lleva causa, mm, destino ni condición, y no entra al control del Excel. */
+function esGallito(v){ return /^gallito$/i.test(String(v || '').trim()); }
+function ponerGallito(campo){ $(campo).value = 'GALLITO'; campo === 'sId' ? actSale() : actEntra(); }
+function actSale(){
+  const v = $('sId').value.trim();
+  $('sDet').classList.toggle('hide', esGallito(v) || (F.tipo === 'Montaje' && !v));
+}
+function actEntra(){
+  const g = esGallito($('eId').value);
+  $('eDet').classList.toggle('hide', g);
+  if (g) $('eAv').innerHTML = '<div class="aviso ok">Gallito: no lleva folio ni condición.</div>';
+  else if ($('eAv').innerHTML.indexOf('Gallito') >= 0) $('eAv').innerHTML = '';
+}
+function causaCat(c){
+  F.sCat = c;
+  const lista = D.l.causas[c] || [];
+  $('sCausaBox').innerHTML = c === 'Desgaste' ? '' : `<label class="lbl" for="sCausa">${c === 'Daño' ? '¿Qué daño?' : '¿Cuál?'}</label><select id="sCausa">${opciones(lista)}</select>`;
+  $('sProfHint').textContent = c === 'Desgaste' ? '· obligatorio' : '· opcional';
+}
+function condEntra(c){ F.eCond = c; $('eProfHint').textContent = c === 'Seminueva' ? '· obligatorio (seminueva)' : '· opcional'; }
+async function guardarLlanta(){
+  const v = id => $(id) ? $(id).value.trim() : '';
+  const r = { tipo: F.tipo, unidad: F.unidad, pos: F.pos, horo: v('horo'), notas: v('notas'), foto: F.foto, uid: F.uid };
+  if (F.tipo === 'Inspección'){ r.id = v('sId'); r.prof = v('sProf'); }
+  else {
+    if (F.tipo !== 'Montaje' || v('sId')){
+      const g = esGallito(v('sId'));
+      r.sale = g ? { id: 'GALLITO', prof: '', causa: '', destino: '' } : { id: v('sId').toUpperCase(), prof: v('sProf'), causa: F.sCat === 'Desgaste' ? 'Desgaste' : v('sCausa'), destino: v('sDest') };
+      if (F.tipo === 'Montaje') r.tipo = 'Cambio';   // en Montar, si se escribió la que sale, se guarda como cambio
+    }
+    if (F.tipo !== 'Desmontaje') r.entra = esGallito(v('eId')) ? { id: 'GALLITO', prof: '', cond: '' } : { id: v('eId').toUpperCase(), prof: v('eProf'), cond: F.eCond };
+  }
+  const s = r.sale, e = r.entra, sg = s && s.id === 'GALLITO', eg = e && e.id === 'GALLITO';
+  const falta = F.tipo !== 'Inspección' && !r.horo ? 'el horómetro'
+    : s && !s.id ? 'la llanta que sale' : s && !sg && !F.sCat ? 'por qué se quita (desgaste, daño u otro)' : s && !sg && !s.causa ? (F.sCat === 'Daño' ? 'qué daño tiene' : 'el motivo')
+    : s && !sg && F.sCat === 'Desgaste' && !s.prof ? 'cuántos mm tiene al retirarla' : s && !sg && !s.destino ? 'a dónde va la llanta que sale'
+    : e && !e.id ? 'la llanta que entra' : e && !eg && !e.cond ? 'cómo entra (nueva, renovada o seminueva)' : e && !eg && e.cond === 'Seminueva' && !e.prof ? 'con cuántos mm se monta la seminueva'
+    : F.tipo === 'Inspección' && (!r.id || !r.prof) ? 'la llanta y la profundidad' : '';
+  if (falta) return alert('Falta ' + falta + '.');
+  enviar('guardarLlantas', r, menuLlantas);
+}
+
+/* Compra: una factura con una o varias llantas; cada llanta con su folio tatuado. */
+function formCompra(){
+  const hoy = new Date(), iso = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  F = { uid: uid(), foto: '', ids: [], cond: '' };
+  const dl = (id, l) => `<datalist id="${id}">${(l || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+  vista(`<h2>🧾 Compra de llantas</h2>
+    <div class="card"><label class="lbl">¿Nuevas o renovadas?</label>${botones('cCond', ['Nueva', 'Renovada'], '', 'v => F.cond = v')}
+      <div class="row" style="margin-top:4px"><div><label class="lbl" for="cFecha">Fecha de compra</label><input id="cFecha" type="date" value="${iso}" max="${iso}"></div>
+        <div><label class="lbl" for="cFact">Factura</label><input id="cFact" autocapitalize="characters" autocomplete="off"></div></div>
+      <label class="lbl" for="cProv">Proveedor</label><input id="cProv" list="lprov" autocapitalize="characters" autocomplete="off">${dl('lprov', D.l.proveedores)}
+      <div class="row"><div><label class="lbl" for="cMed">Medida</label><input id="cMed" list="lmed" autocomplete="off">${dl('lmed', D.l.medidas)}</div>
+        <div><label class="lbl" for="cMarca">Marca</label><input id="cMarca" list="lmarca" autocapitalize="characters" autocomplete="off">${dl('lmarca', D.l.marcas)}</div></div>
+      <div class="row"><div><label class="lbl" for="cUso">Uso <span class="hint">· opcional</span></label><select id="cUso">${opciones(D.l.usos || [])}</select></div>
+        <div><label class="lbl" for="cPrecio">Precio por llanta</label><input id="cPrecio" type="number" inputmode="decimal" placeholder="$" oninput="pintarFolios()"></div></div></div>
+    <div class="card"><label class="lbl" for="cId">Folios tatuados <span class="hint">· uno por llanta</span></label>
+      <div class="row"><input id="cId" autocapitalize="characters" autocomplete="off" placeholder="Ej. GC-0301"><button class="btn small" onclick="agregarFolio()">Agregar</button></div>
+      <details style="margin-top:10px"><summary class="hint">Agregar varios seguidos (del… al…)</summary>
+        <div class="row" style="margin-top:8px"><input id="cDe" autocapitalize="characters" placeholder="GC-0301"><input id="cA" autocapitalize="characters" placeholder="GC-0310">
+        <button class="btn small" onclick="agregarRango()">Agregar</button></div></details>
+      <div id="cLista"></div></div>
+    <div class="card"><label class="lbl">Foto de la factura <span class="hint">· opcional</span></label>${campoFoto(false)}
+      <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas"></textarea></div>
+    <button class="btn alt" onclick="menuLlantas()">Cancelar</button>`, 'Guardar compra', guardarCompraUI);
+  $('cId').onkeydown = e => { if (e.key === 'Enter') agregarFolio(); };
+  pintarFolios();
+}
+function agregarFolio(x){
+  const id = String(x || $('cId').value).trim().toUpperCase(); if (!id) return;
+  if (F.ids.indexOf(id) < 0) F.ids.push(id);
+  if (!x) $('cId').value = '';
+  pintarFolios();
+}
+function agregarRango(){
+  const a = $('cDe').value.trim().toUpperCase().match(/^(.*?)(\d+)$/), b = $('cA').value.trim().toUpperCase().match(/^(.*?)(\d+)$/);
+  if (!a || !b || a[1] !== b[1] || Number(b[2]) < Number(a[2])) return alert('Escribe el primero y el último con el mismo inicio, por ejemplo GC-0301 y GC-0310.');
+  if (Number(b[2]) - Number(a[2]) >= 100) return alert('Máximo 100 llantas a la vez.');
+  for (let n = Number(a[2]); n <= Number(b[2]); n++) agregarFolio(a[1] + String(n).padStart(a[2].length, '0'));
+  $('cDe').value = ''; $('cA').value = '';
+}
+function pintarFolios(){
+  const precio = Number($('cPrecio') ? $('cPrecio').value : 0) || 0;
+  $('cLista').innerHTML = F.ids.map((id, i) => { const l = llanta(id);
+    return `<div class="chip"><div class="top"><span>${esc(id)}</span><button class="x" aria-label="Quitar" onclick="F.ids.splice(${i},1);pintarFolios()">✕</button></div>
+      ${l ? '<div class="aviso bad">Este folio ya existe en el control (' + esc(l[3]) + '). Revisa el tatuaje.</div>' : ''}</div>`; }).join('') +
+    (F.ids.length ? `<p style="margin:10px 0 0"><b>${F.ids.length}</b> llanta(s)${precio ? ' × ' + dinero(precio) + ' = <b>' + dinero(precio * F.ids.length) + '</b>' : ''}</p>` : '');
+}
+function guardarCompraUI(){
+  if ($('cId').value.trim()) agregarFolio();
+  const v = id => $(id).value.trim();
+  const r = { fecha: v('cFecha'), proveedor: v('cProv'), factura: v('cFact'), cond: F.cond, marca: v('cMarca'), medida: v('cMed'), uso: v('cUso'),
+    precio: v('cPrecio'), ids: F.ids.slice(), foto: F.foto, notas: v('notas'), uid: F.uid };
+  const rep = F.ids.filter(id => llanta(id));
+  const falta = !r.cond ? 'si son nuevas o renovadas' : !r.proveedor ? 'el proveedor' : !r.medida ? 'la medida' : !r.ids.length ? 'al menos un folio' : '';
+  if (falta) return alert('Falta ' + falta + '.');
+  if (rep.length) return alert('Estos folios ya existen en el control: ' + rep.join(', ') + '. Quítalos o corrígelos.');
+  if (!r.precio && !confirm('No escribiste el precio. Sin precio no sale en el gasto por mes. ¿Guardar así?')) return;
+  enviar('guardarCompra', r, menuLlantas);
+}
+function formOtro(){
+  F = { uid: uid(), foto: '' };
+  vista(`<h2>Renovación · garantía · desecho</h2><div class="card">
+    <label class="lbl" for="oTipo">Movimiento</label><select id="oTipo">${opciones(['Envío a renovar', 'Regreso de renovación', 'Garantía', 'Desecho'])}</select>
+    <label class="lbl" for="oId">Llanta</label><input id="oId" list="ltodas" autocapitalize="characters" autocomplete="off">
+    <datalist id="ltodas">${D.l.llantas.filter(l => l[3] !== 'Montada' && l[3] !== 'Desecho').map(l => `<option value="${esc(l[0])}">${esc(l[3])}</option>`).join('')}</datalist>
+    <label class="lbl" for="oProf">Profundidad (mm) <span class="hint">· opcional</span></label><input id="oProf" type="number" inputmode="decimal">
+    <label class="lbl" for="notas">Notas <span class="hint">· proveedor, motivo…</span></label><textarea id="notas"></textarea></div>
+    <button class="btn alt" onclick="menuLlantas()">Cancelar</button>`, 'Guardar', () => {
+      const r = { tipo: $('oTipo').value, id: $('oId').value.trim(), prof: $('oProf').value.trim(), notas: $('notas').value.trim(), uid: F.uid };
+      if (!r.tipo || !r.id) return alert('Elige el movimiento y la llanta.');
+      enviar('guardarLlantas', r, menuLlantas);
+    });
+}
+
+/* ============ comunes ============ */
+async function enviar(fn, r, despues){
+  $('barBtn').disabled = true; $('barBtn').textContent = 'Guardando…';
+  try {
+    const x = await run(fn, pin, r);
+    vista(`<div class="card center"><div style="font-size:54px">✅</div><h2>Guardado</h2><div class="folio">${esc(x.folio)}</div>
+      <p class="hint">La oficina lo verá en el control en menos de una hora.</p></div>`, 'Listo', despues);
+  } catch(e){
+    if (sesionVencida(e)) return;
+    const m = errorDe(e);
+    if (/Falta|no válido|Sin acceso|Ya existe|repetido/.test(m)){ $('barBtn').disabled = false; $('barBtn').textContent = 'Guardar'; return alert(m); }
+    const q = S.get('cola', []); q.push({ fn, r });
+    if (!S.set('cola', q)){ r.foto = ''; r.firma = ''; q[q.length - 1] = { fn, r }; S.set('cola', q); }
+    verCola();
+    vista(`<div class="card center"><div style="font-size:54px">📶</div><h2>Sin señal</h2>
+      <p>Quedó guardado en el teléfono y se enviará solo cuando haya señal. No lo vuelvas a capturar.</p></div>`, 'Listo', despues);
+  }
+}
+async function verHoy(){
+  vista('<p class="hint">Cargando…</p>');
+  let L = [];
+  try { L = await run('capturadoHoy', pin); } catch(e){ if (sesionVencida(e)) return; }
+  vista(`<h2>Lo que registré hoy</h2><div class="card lista">${L.length ? L.map(x => `<div class="it"><b>${esc(x.hora)}</b> · ${esc(x.folio)}<br>${esc(x.txt)}</div>`).join('') : 'Nada todavía.'}</div>
+    <button class="btn alt" onclick="inicio()">← Regresar</button>`);
+}
+/* Foto. enVivo = se abre la cámara y solo se acepta una foto recién tomada (no de la galería); se le pone fecha, hora y GPS encima. */
+const FOTO_MAX_MIN = 3;
+function campoFoto(enVivo, texto){
+  return `<button type="button" class="btn ${enVivo ? '' : 'alt'} fotoBtn" onclick="$('fotoIn').click()"><span style="font-size:26px">📷</span><span id="fotoTxt">${texto || 'Tomar foto'}</span></button>
+    <input id="fotoIn" class="hide" type="file" accept="image/*" ${enVivo ? 'capture="environment"' : ''} onchange="tomarFoto(this, ${!!enVivo})">
+    <div id="fotoAv"></div><div class="foto" id="fotoPrev"></div>`;
+}
+function tomarFoto(inp, enVivo){
+  const f = inp.files && inp.files[0]; if (!f) return;
+  inp.value = '';
+  if (enVivo && f.lastModified && Date.now() - f.lastModified > FOTO_MAX_MIN * 60e3){
+    F.foto = ''; $('fotoPrev').innerHTML = '';
+    $('fotoAv').innerHTML = '<div class="aviso bad">Esa foto no es de este momento (' + esc(new Date(f.lastModified).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })) +
+      '). Toca <b>Tomar foto</b> y tómala con la cámara ahora.</div>';
+    return;
+  }
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const max = 1024, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+    if (enVivo){
+      const t = new Date().toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) + (F.lat ? '  ·  GPS ' + F.lat + ', ' + F.lng : '');
+      const fs = Math.max(14, Math.round(c.width / 38));
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, c.height - fs * 1.9, c.width, fs * 1.9);
+      g.fillStyle = '#fff'; g.font = 'bold ' + fs + 'px sans-serif'; g.fillText(t, fs * 0.6, c.height - fs * 0.6);
+    }
+    F.foto = c.toDataURL('image/jpeg', 0.65); URL.revokeObjectURL(url);
+    $('fotoPrev').innerHTML = '<img alt="Foto tomada" src="' + F.foto + '">';
+    $('fotoAv').innerHTML = enVivo ? '<div class="aviso ok">Foto tomada ✓</div>' : '';
+    $('fotoTxt').textContent = 'Tomar otra foto';
+  };
+  img.src = url;
+}
+let trazos = 0;
+function prepararFirma(){
+  const c = $('firma'); if (!c) return;
+  const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2;
+  const x = c.getContext('2d'); x.scale(2, 2); x.lineWidth = 2.5; x.lineCap = 'round'; x.strokeStyle = '#111';
+  let on = false; trazos = 0;
+  const pt = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  c.onpointerdown = e => { on = true; c.setPointerCapture(e.pointerId); const [a, b] = pt(e); x.beginPath(); x.moveTo(a, b); $('firmaHint').style.display = 'none'; };
+  c.onpointermove = e => { if (!on) return; const [a, b] = pt(e); x.lineTo(a, b); x.stroke(); trazos++; };
+  c.onpointerup = c.onpointercancel = () => { on = false; };
+}
+function limpiarFirma(){ const c = $('firma'); c.getContext('2d').clearRect(0, 0, c.width, c.height); trazos = 0; $('firmaHint').style.display = ''; }
+function firmaData(){
+  const c = $('firma'); if (!c || trazos < 5) return '';
+  const k = Math.min(1, 600 / c.width), o = document.createElement('canvas');
+  o.width = c.width * k; o.height = c.height * k;
+  const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+function gps(){
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => { F.lat = p.coords.latitude.toFixed(6); F.lng = p.coords.longitude.toFixed(6); }, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+
+verCola();
+/* Al abrir: pide al servidor los permisos al día (por si cambiaron en Usuarios) y luego muestra el inicio. */
+async function arrancar(){
+  if (!(yo && pin)) return pantallaPin();
+  despuesDeEntrar();   // al instante, con los permisos guardados en el teléfono
+  adelantar(); enviarCola();
+  const permisos = x => [x.cont, x.llan, x.oficina, x.avisoVisto].join(), n = nVista;
+  try {
+    const r = await run('perfil', pin), antes = permisos(yo); yo = r; S.set('yo', yo);
+    if (permisos(r) !== antes && nVista === n) despuesDeEntrar();   // cambiaron sus permisos en Usuarios: se aplican ya
+  } catch(e){ sesionVencida(e); /* sin señal: sigue con lo guardado */ }
+}
+/* Trae por detrás los datos de las secciones que tiene, para que los menús abran al instante. */
+function adelantar(){
+  if (yo.cont) cargarCont().catch(() => {});
+  if (yo.llan) cargarLlantas().catch(() => {});
+}
+arrancar();
+</script>
+<script>
+if (!window.API_URL) document.getElementById('v').innerHTML = '<div class="card err">Falta la liga del script en el archivo config.js.</div>';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
