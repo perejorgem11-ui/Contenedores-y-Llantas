@@ -782,7 +782,7 @@ function pintarMenuLlantas(){
     ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Cambiar de sección</button>' : LIGA_AVISO()}</div>`);
   verUnidad();
 }
-function unidadSel(){ return D.l.unidades.find(x => String(x[0]) === $('uni').value); }
+function unidadSel(){ const n = $('uni') ? $('uni').value : S.get('ultUnidad', ''); return D.l.unidades.find(x => String(x[0]) === String(n)); }
 function llanta(id){ return D.l.llantas.find(x => String(x[0]).toUpperCase() === String(id).toUpperCase()); }
 function verUnidad(){
   const u = unidadSel();
@@ -800,7 +800,8 @@ function accionPos(n){
   vista(`<h2>${esc(u[0])} · P${n}</h2><p>${esGallito(id) ? 'Tiene puesto un <b>gallito</b>' : 'Llanta montada: <b>' + esc(id) + '</b>'}</p><div class="stack">
     <button class="big" onclick="formLlanta('Cambio',${n},'${esc(id)}')"><span class="ic">🔁</span><span>Cambiar<small>Sale esta, entra otra</small></span></button>
     <button class="big" onclick="formLlanta('Desmontaje',${n},'${esc(id)}')"><span class="ic">⬇️</span><span>Solo quitar<small>Queda vacía</small></span></button>
-    ${esGallito(id) ? '' : `<button class="big" onclick="formLlanta('Inspección',${n},'${esc(id)}')"><span class="ic">📏</span><span>Medir profundidad<small>Inspección</small></span></button>`}
+    ${esGallito(id) ? '' : `<button class="big" onclick="formLlanta('Reparación',${n},'${esc(id)}')"><span class="ic">🔧</span><span>Reparar (talacha)<small>Se queda puesta</small></span></button>
+    <button class="big" onclick="formLlanta('Inspección',${n},'${esc(id)}')"><span class="ic">📏</span><span>Medir profundidad<small>Inspección</small></span></button>`}
     <button class="btn alt" onclick="menuLlantas()">← Regresar</button></div>`);
 }
 function opciones(lista, sel){ return '<option value="">Elige</option>' + lista.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
@@ -819,10 +820,13 @@ function formLlanta(tipo, n, idSale){
   const sale = tipo === 'Cambio' || tipo === 'Desmontaje' || tipo === 'Montaje', entra = tipo === 'Cambio' || tipo === 'Montaje';
   const med = idSale && llanta(idSale) ? llanta(idSale)[1] : '';
   const almacen = D.l.llantas.filter(l => l[3] === 'En almacén' && (!med || l[1] === med));
-  const titulo = { Cambio: '🔁 Cambio de llanta', Desmontaje: '⬇️ Quitar llanta', Montaje: '⬆️ Montar llanta', Inspección: '📏 Medir profundidad' }[tipo];
+  const titulo = { Cambio: '🔁 Cambio de llanta', Desmontaje: '⬇️ Quitar llanta', Montaje: '⬆️ Montar llanta', Inspección: '📏 Medir profundidad', Reparación: '🔧 Reparación (talacha)' }[tipo];
   vista(`<h2>${titulo}</h2><p class="hint">${esc(u[0])} · posición P${n} · ${new Date().toLocaleDateString('es-MX', { dateStyle: 'medium' })}</p>
     ${tipo !== 'Inspección' ? `<div class="card"><label class="lbl" for="horo">Horómetro de la unidad</label>
       <input id="horo" type="number" inputmode="decimal" placeholder="Último: ${esc(u[2] || '—')}"><div id="horoAv"></div></div>` : ''}
+    ${tipo === 'Reparación' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
+      <label class="lbl" for="rTipo">Tipo de reparación</label><select id="rTipo">${opciones(D.l.reparaciones || ['Ponchadura', 'Parche / vulcanizado', 'Válvula', 'Talón / asentar', 'Otra'])}</select>
+      <label class="lbl" for="sProf">mm que tiene</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
     ${tipo === 'Inspección' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
       <label class="lbl" for="sProf">Profundidad (mm)</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
     ${sale ? `<div class="card"><label class="lbl" for="sId">Llanta que sale${tipo === 'Montaje' ? ' <span class="hint">· solo si había una puesta</span>' : ''}</label>
@@ -838,6 +842,8 @@ function formLlanta(tipo, n, idSale){
       <button type="button" class="btn alt small" style="margin-top:8px" onclick="ponerGallito('eId')">🐓 Es gallito</button><div id="eAv"></div>
       <div id="eDet"><label class="lbl">¿Cómo entra?</label>${botones('eCond', D.l.condiciones || ['Nueva', 'Renovada', 'Seminueva'], '', 'condEntra')}
       <label class="lbl" for="eProf">mm al montarla <span class="hint" id="eProfHint">· opcional</span></label><input id="eProf" type="number" inputmode="decimal"></div></div>` : ''}
+    <div class="card"><label class="lbl">Ubicación <span class="hint">· ${tipo === 'Reparación' ? 'recomendada si es en carretera' : 'opcional'}</span></label>
+      <button type="button" class="btn alt" id="ubiBtn" onclick="mandarUbicacion()">📍 Mandar ubicación</button><div id="ubiAv"></div></div>
     <div class="card"><label class="lbl">Foto <span class="hint">· opcional</span></label>${campoFoto(false)}
       <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas"></textarea></div>
     <button class="btn alt" onclick="menuLlantas()">Cancelar</button>`, 'Guardar', guardarLlanta);
@@ -848,7 +854,7 @@ function formLlanta(tipo, n, idSale){
     $('eAv').innerHTML = !v ? '' : !l ? '<div class="aviso warn">Ese folio no está en el control. Si es nueva, primero registra la compra.</div>'
       : l[3] !== 'En almacén' ? '<div class="aviso warn">Según el control está: ' + esc(l[3]) + ' ' + esc(l[4]) + '</div>' : '';
     if (l && l[7]) elegir('eCond', l[7], condEntra); };
-  if ($('sId')) actSale();
+  if ($('sId') && $('sDet')) actSale();
 }
 /* Gallito: llanta provisional sin folio. No lleva causa, mm, destino ni condición, y no entra al control del Excel. */
 function esGallito(v){ return /^gallito$/i.test(String(v || '').trim()); }
@@ -872,8 +878,8 @@ function causaCat(c){
 function condEntra(c){ F.eCond = c; $('eProfHint').textContent = c === 'Seminueva' ? '· obligatorio (seminueva)' : '· opcional'; }
 async function guardarLlanta(){
   const v = id => $(id) ? $(id).value.trim() : '';
-  const r = { tipo: F.tipo, unidad: F.unidad, pos: F.pos, horo: v('horo'), notas: v('notas'), foto: F.foto, uid: F.uid };
-  if (F.tipo === 'Inspección'){ r.id = v('sId'); r.prof = v('sProf'); }
+  const r = { tipo: F.tipo, unidad: F.unidad, pos: F.pos, horo: v('horo'), notas: v('notas'), foto: F.foto, uid: F.uid, lat: F.ubi ? F.ubi.lat : '', lng: F.ubi ? F.ubi.lng : '' };
+  if (F.tipo === 'Inspección' || F.tipo === 'Reparación'){ r.id = v('sId').toUpperCase(); r.prof = v('sProf'); if (F.tipo === 'Reparación') r.rep = v('rTipo'); }
   else {
     if (F.tipo !== 'Montaje' || v('sId')){
       const g = esGallito(v('sId'));
@@ -887,6 +893,7 @@ async function guardarLlanta(){
     : s && !s.id ? 'la llanta que sale' : s && !sg && !F.sCat ? 'por qué se quita (desgaste, daño u otro)' : s && !sg && !s.causa ? (F.sCat === 'Daño' ? 'qué daño tiene' : 'el motivo')
     : s && !sg && F.sCat === 'Desgaste' && !s.prof ? 'cuántos mm tiene al retirarla' : s && !sg && !s.destino ? 'a dónde va la llanta que sale'
     : e && !e.id ? 'la llanta que entra' : e && !eg && !e.cond ? 'cómo entra (nueva, renovada o seminueva)' : e && !eg && e.cond === 'Seminueva' && !e.prof ? 'con cuántos mm se monta la seminueva'
+    : F.tipo === 'Reparación' && !r.id ? 'la llanta' : F.tipo === 'Reparación' && !r.rep ? 'el tipo de reparación' : F.tipo === 'Reparación' && !r.prof ? 'los mm que tiene'
     : F.tipo === 'Inspección' && (!r.id || !r.prof) ? 'la llanta y la profundidad' : '';
   if (falta) return alert('Falta ' + falta + '.');
   enviar('guardarLlantas', r, menuLlantas);
@@ -995,7 +1002,9 @@ async function verHoy(){
 const FOTO_MAX_MIN = 3;
 function campoFoto(enVivo, texto){
   return `<button type="button" class="btn ${enVivo ? '' : 'alt'} fotoBtn" onclick="$('fotoIn').click()"><span style="font-size:26px">📷</span><span id="fotoTxt">${texto || 'Tomar foto'}</span></button>
-    <input id="fotoIn" class="hide" type="file" accept="image/*" ${enVivo ? 'capture="environment"' : ''} onchange="tomarFoto(this, ${!!enVivo})">
+    <input id="fotoIn" class="hide" type="file" accept="image/*" capture="environment" onchange="tomarFoto(this, ${!!enVivo})">
+    ${enVivo ? '' : `<button type="button" class="btn alt small" style="margin-top:8px" onclick="$('fotoGal').click()">🖼️ o elegir de la galería</button>
+    <input id="fotoGal" class="hide" type="file" accept="image/*" onchange="tomarFoto(this, false)">`}
     <div id="fotoAv"></div><div class="foto" id="fotoPrev"></div>`;
 }
 function tomarFoto(inp, enVivo){
@@ -1043,6 +1052,18 @@ function firmaData(){
   o.width = c.width * k; o.height = c.height * k;
   const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0, o.width, o.height);
   return o.toDataURL('image/png');
+}
+/* Botón 📍 de Llantas: pide la ubicación en ese momento y la guarda en F.ubi. */
+function mandarUbicacion(){
+  if (!navigator.geolocation) return $('ubiAv').innerHTML = '<div class="aviso warn">Este celular no permite compartir ubicación.</div>';
+  $('ubiAv').innerHTML = '<p class="hint">Buscando ubicación…</p>';
+  navigator.geolocation.getCurrentPosition(p => {
+    F.ubi = { lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) };
+    $('ubiAv').innerHTML = '<div class="aviso ok">Ubicación lista ✓ <a href="https://maps.google.com/?q=' + F.ubi.lat + ',' + F.ubi.lng + '" target="_blank" rel="noopener">ver en el mapa</a></div>';
+    $('ubiBtn').textContent = '📍 Actualizar ubicación';
+  }, e => {
+    $('ubiAv').innerHTML = '<div class="aviso warn">' + (e.code === 1 ? 'No diste permiso de ubicación. Actívalo en el candado de la liga o en Ajustes del celular y vuelve a tocar el botón.' : 'No se encontró la ubicación. Sal a un lugar abierto y vuelve a intentar.') + '</div>';
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 function gps(){
   if (!navigator.geolocation) return;
