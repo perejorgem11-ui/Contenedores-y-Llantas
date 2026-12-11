@@ -139,7 +139,7 @@ h3{font-size:17px;margin:0 0 10px}
     <button class="btn alt small hide" id="salir" onclick="salir()">Salir</button>
   </header>
   <div id="cola" class="aviso warn hide"></div>
-  <main id="v"><div class="card"><p>Cargando la app… (v1.5)</p><p class="hint">Si este mensaje no cambia, revisa tu señal y vuelve a abrir la app.</p></div></main>
+  <main id="v"><div class="card"><p>Cargando la app… (v1.6)</p><p class="hint">Si este mensaje no cambia, revisa tu señal y vuelve a abrir la app.</p></div></main>
 </div>
 <div class="bar hide" id="bar"><div class="in"><button class="btn" id="barBtn"></button></div></div>
 
@@ -350,7 +350,8 @@ function oAvisos(){
 }
 function oCont(){
   const T = O.cont.totales;
-  return `<button class="btn" style="margin-bottom:12px" onclick="formPend()">➕ Nuevo pendiente</button>
+  return `<div class="grid2o" style="margin-bottom:12px"><button class="btn" onclick="formPend()">➕ Nuevo pendiente</button>
+    <button class="btn alt" onclick="formAlta()">📝 Registrar contenedor con cliente</button></div>
     <div class="kpis">${kpi('Disponibles', T['Disponible'], 'ok')}${kpi('Por reparar', T['Por reparar'], 'warn')}${kpi('En taller', T['En taller'], 'warn')}${kpi('Con clientes', T['Con cliente'])}
     ${kpi('Pendientes abiertos', O.pend.abiertos)}</div>
     <div class="card"><h3>Por tamaño</h3><table class="t"><tr><th>Tamaño</th><th class="n">Disponibles</th><th class="n">Por reparar / taller</th><th class="n">Con clientes</th></tr>
@@ -493,13 +494,15 @@ function pintarMenuCont(){
   vista(`<div class="duo">
     <button class="big" onclick="formCont('Entrega')"><span class="ic">📤</span><span>Entregar<small>Dejo contenedor</small></span></button>
     <button class="big" onclick="formCont('Recolección')"><span class="ic">📥</span><span>Recoger<small>Me lo traigo</small></span></button></div>
+    ${htmlEnCamino()}
     <div class="sec"><h2>Pendientes ${L.length ? '<span class="n">' + L.length + '</span>' : ''}</h2><button class="btn alt small" onclick="menuCont()">↻ Actualizar</button></div>
     ${atras ? `<div class="aviso bad" style="margin:0 0 8px">${atras} atrasado(s). Atiende primero los de arriba.</div>` : ''}
     ${L.map(({ p, i, e }) => `<button class="pend ${e.cls}" onclick="atender(${i})">
       <div class="ptop"><span class="tag ${e.cls}">${esc(e.txt)}</span>${e.esperaTxt ? `<span class="espera ${e.esperaCls}">${esc(e.esperaTxt)}</span>` : ''}</div>
-      <b>${esc(p.cli)}</b><span class="det">${iconoTipo(p.tipo)} ${esc(p.tipo)} · ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}${p.enApp ? ' · ya registrados: ' + p.enApp : ''}</span>
+      <b>${esc(p.cli)}</b><span class="det">${iconoTipo(p.tipo)} ${esc(p.tipo)} · ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}${p.enApp ? ' · ya registrados: ' + p.enApp : ''}${viajes().some(v => v.pendiente === p.n) ? ' · 🚚 en camino' : ''}</span>
       ${p.notas ? `<span class="det" style="display:block">${esc(p.notas)}</span>` : ''}</button>`).join('') || '<div class="card">No hay pendientes. 👍</div>'}
     <div class="stack" style="margin-top:12px"><button class="btn alt" onclick="formMant()">🔧 Mantenimiento de contenedores</button>
+    <button class="btn alt" onclick="formAlta()">📝 Registrar contenedor que ya está con un cliente</button>
     <button class="btn alt" onclick="verHoy()">Lo que registré hoy</button>
     ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Cambiar de sección</button>' : LIGA_AVISO()}</div>`);
 }
@@ -516,11 +519,19 @@ function atender(i){
 }
 function infoCont(id){ return D.c.contenedores.find(c => String(c[0]).toUpperCase() === id); }
 
+/* Entregar / Recoger en 2 momentos:
+   1) SALIDA: al salir con el contenedor (del patio al entregar, del cliente al recoger) → foto de salida. Se guarda en el teléfono: "En camino".
+   2) LLEGADA: al llegar (con el cliente al entregar, al patio al recoger) → foto de entrega. Ahí se envía todo junto. */
+const viajes = () => S.get('viajes', []).filter(v => v.quien === (yo && yo.nombre));
+function guardarViajes(lista){
+  const otros = S.get('viajes', []).filter(v => v.quien !== (yo && yo.nombre));
+  return S.set('viajes', otros.concat(lista));
+}
 function formCont(mov, iPend){
   const p = iPend === undefined ? null : D.c.pendientes[iPend];
   F = { mov, pendiente: p ? p.n : '', items: [], foto: '', firma: '', lat: '', lng: '', uid: uid() };
   const ent = mov === 'Entrega';
-  vista(`<h2>${ent ? '📤 Entregar' : '📥 Recoger'}</h2>
+  vista(`<h2>${ent ? '📤 Entregar' : '📥 Recoger'} · <span class="hint" style="font-size:20px">Paso 1 de 2: salida</span></h2>
     ${p ? `<div class="aviso ok">Pendiente ${esc(p.n)}: ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}</div>` : ''}
     <div class="card"><label class="lbl" for="cli">Cliente</label>
       <input id="cli" list="lcli" autocomplete="off" value="${esc(p ? p.cli : '')}" placeholder="Escribe para buscar">
@@ -532,19 +543,123 @@ function formCont(mov, iPend){
       <datalist id="lid">${D.c.contenedores.map(c => `<option value="${esc(c[0])}">${esc(c[1])} · ${esc(c[2])}</option>`).join('')}</datalist>
       <button class="btn alt small" style="margin-top:8px" onclick="sinNumero()">No tiene número</button>
       <div id="items"></div></div>
-    <div class="card"><label class="lbl" for="rec">${ent ? 'Quién recibe' : 'Quién entrega'} <span class="hint">· nombre</span></label>
-      <input id="rec" autocomplete="off">
-      <label class="lbl">Foto <span class="hint">· en este momento, del contenedor ${ent ? 'ya colocado' : 'antes de subirlo'}</span></label>
-      ${campoFoto(true)}
-      <label class="lbl">Firma <span class="hint">· de quien ${ent ? 'recibe' : 'entrega'}</span></label>
+    <div class="card">
+      ${ent ? '' : `<label class="lbl" for="rec">Quién entrega <span class="hint">· nombre</span></label><input id="rec" autocomplete="off">`}
+      <label class="lbl">📷 Foto de salida <span class="hint">· obligatoria, en este momento: ${ent ? 'el contenedor arriba del camión, al salir del patio' : 'el contenedor arriba del camión, antes de salir del cliente'}</span></label>
+      ${campoFoto(true, 'Tomar foto de salida')}
+      ${ent ? '' : `<label class="lbl">Firma <span class="hint">· de quien entrega</span></label>
       <div class="firma"><canvas id="firma"></canvas><span id="firmaHint">Firme aquí con el dedo</span></div>
-      <button class="btn alt small" style="margin-top:8px" onclick="limpiarFirma()">Borrar firma</button>
+      <button class="btn alt small" style="margin-top:8px" onclick="limpiarFirma()">Borrar firma</button>`}
       <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas"></textarea></div>
-    <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Guardar', guardarCont);
+    <p class="hint">Al llegar ${ent ? 'con el cliente' : 'al patio'} abre este viaje en <b>🚚 En camino</b> y toma la foto de entrega.</p>
+    <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Registrar salida', guardarSalida);
   $('idc').onkeydown = e => { if (e.key === 'Enter') agregarCont(); };
   $('cli').onchange = () => { $('cliAv').innerHTML = $('cli').value && D.c.clientes.indexOf($('cli').value.trim()) < 0
     ? '<div class="aviso warn">Cliente nuevo: la oficina lo dará de alta.</div>' : ''; };
   prepararFirma(); gps();
+}
+function guardarSalida(){
+  if ($('idc').value.trim()) agregarCont();
+  const cli = $('cli').value.trim();
+  const err = !cli ? 'Falta el cliente.' : !F.items.length ? 'Agrega al menos un contenedor.' : !F.foto ? 'Falta la foto de salida. Tómala con la cámara en este momento.' : '';
+  if (err) return alert(err);
+  if (F.mov === 'Recolección' && F.items.some(x => x.cond === 'Por reparar' && !String(x.notas).trim())) return alert('Escribe qué daño tiene el contenedor dañado.');
+  const v = { vid: uid(), uid: F.uid, quien: yo.nombre, mov: F.mov, cliente: cli, pendiente: F.pendiente,
+    items: F.items.map(x => ({ id: x.id, cap: x.cap, cond: x.cond, notas: x.notas })),
+    recibe: $('rec') ? $('rec').value.trim() : '', firma: firmaData(), notas: $('notas').value.trim(),
+    fotoSalida: F.foto, horaSalida: Date.now(), latS: F.lat, lngS: F.lng };
+  if (!guardarViajes(viajes().concat([v]))) return alert('El teléfono no tiene espacio para guardar la foto. Libera espacio o envía primero los viajes en camino.');
+  vista(`<div class="card center"><div style="font-size:54px">🚚</div><h2>Salida registrada</h2>
+    <p>${esc(v.mov === 'Entrega' ? 'Entrega a ' : 'Recolección en ')}${esc(v.cliente)} · ${v.items.length} contenedor(es)</p>
+    <p class="hint">Al llegar ${v.mov === 'Entrega' ? 'con el cliente' : 'al patio'}, toca el viaje en <b>🚚 En camino</b> y toma la foto de entrega. Así se termina el registro.</p></div>`, 'Listo', menuCont);
+}
+function horaCorta(ms){ return new Date(ms).toLocaleString('es-MX', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); }
+/* Paso 2: llegada. Foto de entrega (y, al entregar, quién recibe y su firma). Se envía todo. */
+function formLlegada(vid){
+  const v = viajes().find(x => x.vid === vid); if (!v) return menuCont();
+  const ent = v.mov === 'Entrega';
+  F = { foto: '', lat: '', lng: '', vid };
+  vista(`<h2>${ent ? '📤 Entregar' : '📥 Recoger'} · <span class="hint" style="font-size:20px">Paso 2 de 2: entrega</span></h2>
+    <div class="card"><b>${esc(v.cliente)}</b><div class="hint">Salió ${esc(horaCorta(v.horaSalida))} · foto de salida ✓</div>
+      ${v.items.map(x => `<div class="chip"><b>${esc(x.id || 'SIN NÚMERO')}</b> <span class="hint">${esc(x.cap)}${x.cond === 'Por reparar' ? ' · dañado' : ''}</span></div>`).join('')}</div>
+    <div class="card">
+      ${ent ? `<label class="lbl" for="rec">Quién recibe <span class="hint">· nombre</span></label><input id="rec" autocomplete="off">` : ''}
+      <label class="lbl">📷 Foto de entrega <span class="hint">· obligatoria, en este momento: ${ent ? 'el contenedor ya colocado con el cliente' : 'el contenedor ya bajado en el patio'}</span></label>
+      ${campoFoto(true, 'Tomar foto de entrega')}
+      ${ent ? `<label class="lbl">Firma <span class="hint">· de quien recibe</span></label>
+      <div class="firma"><canvas id="firma"></canvas><span id="firmaHint">Firme aquí con el dedo</span></div>
+      <button class="btn alt small" style="margin-top:8px" onclick="limpiarFirma()">Borrar firma</button>` : ''}
+      <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas">${esc(v.notas)}</textarea></div>
+    <div class="stack"><button class="btn alt" onclick="menuCont()">← Regresar (sigue en camino)</button>
+    <button class="btn alt" style="color:var(--bad)" onclick="cancelarViaje('${esc(vid)}')">Cancelar este viaje</button></div>`, 'Guardar entrega', guardarLlegada);
+  prepararFirma(); gps();
+}
+function guardarLlegada(){
+  const v = viajes().find(x => x.vid === F.vid); if (!v) return menuCont();
+  if (!F.foto) return alert('Falta la foto de entrega. Tómala con la cámara en este momento.');
+  const ent = v.mov === 'Entrega';
+  const r = { mov: v.mov, cliente: v.cliente, items: v.items, recibe: ent ? $('rec').value.trim() : v.recibe, notas: $('notas').value.trim(),
+    pendiente: v.pendiente, foto: F.foto, firma: ent ? firmaData() : v.firma, lat: F.lat, lng: F.lng, uid: v.uid,
+    fotoSalida: v.fotoSalida, horaSalida: v.horaSalida, latS: v.latS, lngS: v.lngS };
+  enviar('guardarContenedores', r, menuCont, () => guardarViajes(viajes().filter(x => x.vid !== v.vid)));
+}
+function cancelarViaje(vid){
+  if (!confirm('¿Cancelar este viaje? Se borra la salida y su foto. No se envía nada.')) return;
+  guardarViajes(viajes().filter(x => x.vid !== vid)); menuCont();
+}
+function htmlEnCamino(){
+  const L = viajes(); if (!L.length) return '';
+  return `<div class="sec"><h2>🚚 En camino <span class="n">${L.length}</span></h2></div>
+    ${L.map(v => `<button class="pend hoy" onclick="formLlegada('${esc(v.vid)}')"><div class="ptop"><span class="tag hoy">${v.mov === 'Entrega' ? '📤 Entrega' : '📥 Recolección'}</span>
+      <span class="espera">Salió ${esc(horaCorta(v.horaSalida))}</span></div><b>${esc(v.cliente)}</b>
+      <span class="det">${esc(v.items.map(x => x.id || 'S/N').join(', '))} · toca al llegar ${v.mov === 'Entrega' ? 'con el cliente' : 'al patio'}</span></button>`).join('')}`;
+}
+
+/* ============ REGISTRAR CONTENEDOR QUE YA ESTÁ CON UN CLIENTE ============ */
+async function formAlta(){
+  document.body.classList.remove('ancho');
+  if (!D.c){ vista('<p class="hint">Cargando…</p>'); D.c = S.get('dc', null); if (!D.c) try { await cargarCont(); } catch(e){ return; } }
+  F = { items: [], foto: '', lat: '', lng: '', uid: uid() };
+  vista(`<h2>📝 Registrar contenedor con cliente</h2>
+    <p class="hint">Para contenedores que ya están con un cliente pero no aparecen en el control. Quedan dados de alta en el catálogo y con ese cliente.</p>
+    <div class="card"><label class="lbl" for="cli">Cliente donde está</label>
+      <input id="cli" list="lcli" autocomplete="off" placeholder="Escribe para buscar">
+      <datalist id="lcli">${D.c.clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><div id="cliAv"></div></div>
+    <div class="card"><label class="lbl" for="aId">Número del contenedor <span class="hint">· obligatorio, el que tiene pintado</span></label>
+      <input id="aId" autocomplete="off" autocapitalize="characters" placeholder="Ej. 10345">
+      <label class="lbl">Tamaño</label>
+      <div class="seg seg3" id="aCap">${D.c.capacidades.map(c => `<button type="button" aria-pressed="false" onclick="F.cap='${esc(c)}';[...$('aCap').children].forEach(x=>x.setAttribute('aria-pressed',x===this))">${esc(c)}</button>`).join('')}</div>
+      <button class="btn small" style="margin-top:10px" onclick="agregarAlta()">Agregar a la lista</button>
+      <div id="items"></div></div>
+    <div class="card"><label class="lbl">📷 Foto <span class="hint">· obligatoria, del contenedor con su número visible</span></label>
+      ${campoFoto(true, 'Tomar foto')}
+      <label class="lbl" for="notas">Notas <span class="hint">· opcional: estado, daños, desde cuándo está ahí…</span></label><textarea id="notas"></textarea></div>
+    <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Registrar', guardarAltaUI);
+  $('aId').onkeydown = e => { if (e.key === 'Enter') agregarAlta(); };
+  $('cli').onchange = () => { $('cliAv').innerHTML = $('cli').value && D.c.clientes.indexOf($('cli').value.trim()) < 0
+    ? '<div class="aviso warn">Cliente nuevo: la oficina lo dará de alta.</div>' : ''; };
+  gps();
+}
+function agregarAlta(){
+  const id = $('aId').value.trim().toUpperCase();
+  if (!id) return alert('Escribe el número del contenedor. Si no tiene, primero hay que pintarle uno.');
+  if (!F.cap) return alert('Elige el tamaño.');
+  const c = infoCont(id);
+  if (c) return alert('El ' + id + ' ya está en el control (' + c[2] + (c[3] ? ', ' + c[3] : '') + '). No hace falta registrarlo: usa Entregar o Recoger.');
+  if (!F.items.some(x => x.id === id)) F.items.push({ id, cap: F.cap });
+  $('aId').value = ''; F.cap = ''; [...$('aCap').children].forEach(x => x.setAttribute('aria-pressed', 'false'));
+  pintarAltas();
+}
+function pintarAltas(){
+  $('items').innerHTML = F.items.map((x, i) => `<div class="chip"><div class="top"><span>${esc(x.id)} <span class="hint">${esc(x.cap)}</span></span>
+    <button class="x" aria-label="Quitar" onclick="F.items.splice(${i},1);pintarAltas()">✕</button></div></div>`).join('');
+}
+function guardarAltaUI(){
+  if ($('aId').value.trim()){ if (!F.cap) return alert('Elige el tamaño del ' + $('aId').value.trim().toUpperCase() + ' y toca Agregar a la lista.'); agregarAlta(); if ($('aId').value.trim()) return; }
+  const cli = $('cli').value.trim();
+  const err = !cli ? 'Falta el cliente.' : !F.items.length ? 'Agrega al menos un contenedor (número y tamaño).' : !F.foto ? 'Falta la foto. Tómala con la cámara en este momento.' : '';
+  if (err) return alert(err);
+  enviar('guardarAlta', { cliente: cli, items: F.items, notas: $('notas').value.trim(), foto: F.foto, lat: F.lat, lng: F.lng, uid: F.uid }, menuCont);
 }
 function agregarCont(){
   const id = $('idc').value.trim().toUpperCase(); if (!id) return;
@@ -575,17 +690,6 @@ function pintarItems(){
       <button class="bad" aria-pressed="${x.cond === 'Por reparar'}" onclick="F.items[${i}].cond='Por reparar';pintarItems()">Dañado</button></div>
       ${x.cond === 'Por reparar' ? `<input style="margin-top:8px" placeholder="¿Qué daño tiene?" value="${esc(x.notas)}" oninput="F.items[${i}].notas=this.value">` : ''}` : ''}</div>`).join('');
 }
-async function guardarCont(){
-  if ($('idc').value.trim()) agregarCont();
-  const cli = $('cli').value.trim();
-  const err = !cli ? 'Falta el cliente.' : !F.items.length ? 'Agrega al menos un contenedor.' : !F.foto ? 'Falta la foto. Tómala con la cámara en este momento.' : '';
-  if (err) return alert(err);
-  if (F.mov === 'Recolección' && F.items.some(x => x.cond === 'Por reparar' && !String(x.notas).trim())) return alert('Escribe qué daño tiene el contenedor dañado.');
-  const r = { mov: F.mov, cliente: cli, items: F.items.map(x => ({ id: x.id, cap: x.cap, cond: x.cond, notas: x.notas })), recibe: $('rec').value.trim(),
-    notas: $('notas').value.trim(), pendiente: F.pendiente, foto: F.foto, firma: firmaData(), lat: F.lat, lng: F.lng, uid: F.uid };
-  enviar('guardarContenedores', r, menuCont);
-}
-
 /* ============ MANTENIMIENTO DE CONTENEDORES ============ */
 function formMant(iPend){
   const p = iPend === undefined ? null : D.c.pendientes[iPend];
@@ -849,10 +953,11 @@ function formOtro(){
 }
 
 /* ============ comunes ============ */
-async function enviar(fn, r, despues){
+async function enviar(fn, r, despues, hecho){
   $('barBtn').disabled = true; $('barBtn').textContent = 'Guardando…';
   try {
     const x = await run(fn, pin, r);
+    if (hecho) hecho();
     vista(`<div class="card center"><div style="font-size:54px">✅</div><h2>Guardado</h2><div class="folio">${esc(x.folio)}</div>
       <p class="hint">La oficina lo verá en el control en menos de una hora.</p></div>`, 'Listo', despues);
   } catch(e){
@@ -861,7 +966,7 @@ async function enviar(fn, r, despues){
     if (/Falta|no válido|Sin acceso|Ya existe|repetido/.test(m)){ $('barBtn').disabled = false; $('barBtn').textContent = 'Guardar'; return alert(m); }
     const q = S.get('cola', []); q.push({ fn, r });
     if (!S.set('cola', q)){ r.foto = ''; r.firma = ''; q[q.length - 1] = { fn, r }; S.set('cola', q); }
-    verCola();
+    verCola(); if (hecho) hecho();
     vista(`<div class="card center"><div style="font-size:54px">📶</div><h2>Sin señal</h2>
       <p>Quedó guardado en el teléfono y se enviará solo cuando haya señal. No lo vuelvas a capturar.</p></div>`, 'Listo', despues);
   }
