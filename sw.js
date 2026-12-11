@@ -1,6 +1,6 @@
 /* Abre la app al instante: entrega lo guardado en el teléfono y, por detrás, baja la versión nueva de GitHub
    (la verás la siguiente vez que abras). Los datos van directo al script de Google y no pasan por aquí. */
-const CACHE = 'cyl-v16';
+const CACHE = 'cyl-v16b';
 const ARCHIVOS = ['./', './index.html', './config.js', './manifest.webmanifest', './logo.svg', './icono_192.png', './icono_512.png', './favicon.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(ARCHIVOS.map(a => c.add(a).catch(() => {})))));

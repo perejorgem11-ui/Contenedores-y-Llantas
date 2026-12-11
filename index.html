@@ -375,7 +375,7 @@ async function formPend(){
   document.body.classList.remove('ancho');
   vista(`<h2>➕ Nuevo pendiente</h2>
     <div class="card"><label class="lbl" for="pCli">Cliente <span class="hint" id="pCliHint"></span></label>
-      <input id="pCli" list="lcli" autocomplete="off" placeholder="Escribe para buscar">
+      <input id="pCli" list="lcli" autocomplete="off" autocapitalize="words" placeholder="Búscalo o escríbelo completo si no aparece">
       <datalist id="lcli">${clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><div id="pCliAv"></div>
       <label class="lbl">¿Qué hay que hacer?</label>
       <div class="seg" id="pTipo">${['Entrega', 'Recolección', 'Cambio', 'Mantenimiento'].map(t => `<button aria-pressed="false" onclick="tipoPend(this,'${t}')">${iconoTipo(t)} ${t}</button>`).join('')}</div>
@@ -389,7 +389,7 @@ async function formPend(){
       <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas" placeholder="Ej. llamar antes, dejar junto al andén"></textarea></div>
     <button class="btn alt" onclick="oficina('cont')">Cancelar</button>`, 'Dar de alta', guardarPendUI);
   $('pCli').onchange = () => { const v = $('pCli').value.trim();
-    $('pCliAv').innerHTML = v && clientes.indexOf(v) < 0 ? '<div class="aviso warn">Cliente nuevo: se agregará a la hoja CLIENTES del Excel.</div>' : ''; };
+    $('pCliAv').innerHTML = v && clientes.indexOf(v) < 0 ? '<div class="aviso ok">✏️ Cliente nuevo: se agregará a la hoja CLIENTES del Excel.</div>' : ''; };
 }
 function tipoPend(b, t){
   F.tipo = t; [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -533,10 +533,7 @@ function formCont(mov, iPend){
   const ent = mov === 'Entrega';
   vista(`<h2>${ent ? '📤 Entregar' : '📥 Recoger'} · <span class="hint" style="font-size:20px">Paso 1 de 2: salida</span></h2>
     ${p ? `<div class="aviso ok">Pendiente ${esc(p.n)}: ${esc(p.cant)} × ${esc(p.cap || 'cualquier tamaño')}</div>` : ''}
-    <div class="card"><label class="lbl" for="cli">Cliente</label>
-      <input id="cli" list="lcli" autocomplete="off" value="${esc(p ? p.cli : '')}" placeholder="Escribe para buscar">
-      <datalist id="lcli">${D.c.clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-      <div id="cliAv"></div></div>
+    <div class="card">${campoCliente('Cliente', p ? p.cli : '')}</div>
     <div class="card"><label class="lbl">Contenedores <span class="hint">· número pintado</span></label>
       <div class="row"><input id="idc" list="lid" autocomplete="off" autocapitalize="characters" placeholder="Ej. 3M-045">
         <button class="btn small" onclick="agregarCont()">Agregar</button></div>
@@ -554,13 +551,30 @@ function formCont(mov, iPend){
     <p class="hint">Al llegar ${ent ? 'con el cliente' : 'al patio'} abre este viaje en <b>🚚 En camino</b> y toma la foto de entrega.</p>
     <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Registrar salida', guardarSalida);
   $('idc').onkeydown = e => { if (e.key === 'Enter') agregarCont(); };
-  $('cli').onchange = () => { $('cliAv').innerHTML = $('cli').value && D.c.clientes.indexOf($('cli').value.trim()) < 0
-    ? '<div class="aviso warn">Cliente nuevo: la oficina lo dará de alta.</div>' : ''; };
+  ligarCliente();
   prepararFirma(); gps();
+}
+/* Cliente: se busca en la lista o se escribe a mano. Si no está, se guarda como se escribió y se agrega a la lista para todos. */
+function campoCliente(titulo, valor){
+  return `<label class="lbl" for="cli">${esc(titulo)} <span class="hint">· búscalo, y si no aparece escríbelo completo</span></label>
+    <input id="cli" list="lcli" autocomplete="off" autocapitalize="words" value="${esc(valor)}" placeholder="Escribe el nombre del cliente">
+    <datalist id="lcli">${D.c.clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><div id="cliAv"></div>`;
+}
+const normCli = x => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function ligarCliente(){
+  const revisar = fin => {
+    const v = $('cli').value.trim(), k = D.c.clientes.find(c => normCli(c) === normCli(v));
+    if (k && fin && k !== v) $('cli').value = k;   // "plaza norte" → "Plaza Norte" (el de la lista)
+    $('cliAv').innerHTML = v && !k ? '<div class="aviso ok">✏️ Cliente nuevo: se guarda tal como lo escribiste y se agrega a la lista de clientes.</div>' : '';
+  };
+  $('cli').oninput = () => revisar(false); $('cli').onchange = () => revisar(true);
+  revisar(false);
 }
 function guardarSalida(){
   if ($('idc').value.trim()) agregarCont();
-  const cli = $('cli').value.trim();
+  $('cli').onchange();
+  const cli = $('cli').value.trim().replace(/\s+/g, ' ');
+  if (cli && cli.length < 3) return alert('Escribe el nombre completo del cliente.');
   const err = !cli ? 'Falta el cliente.' : !F.items.length ? 'Agrega al menos un contenedor.' : !F.foto ? 'Falta la foto de salida. Tómala con la cámara en este momento.' : '';
   if (err) return alert(err);
   if (F.mov === 'Recolección' && F.items.some(x => x.cond === 'Por reparar' && !String(x.notas).trim())) return alert('Escribe qué daño tiene el contenedor dañado.');
@@ -622,9 +636,7 @@ async function formAlta(){
   F = { items: [], foto: '', lat: '', lng: '', uid: uid() };
   vista(`<h2>📝 Registrar contenedor con cliente</h2>
     <p class="hint">Para contenedores que ya están con un cliente pero no aparecen en el control. Quedan dados de alta en el catálogo y con ese cliente.</p>
-    <div class="card"><label class="lbl" for="cli">Cliente donde está</label>
-      <input id="cli" list="lcli" autocomplete="off" placeholder="Escribe para buscar">
-      <datalist id="lcli">${D.c.clientes.map(c => `<option value="${esc(c)}">`).join('')}</datalist><div id="cliAv"></div></div>
+    <div class="card">${campoCliente('Cliente donde está', '')}</div>
     <div class="card"><label class="lbl" for="aId">Número del contenedor <span class="hint">· obligatorio, el que tiene pintado</span></label>
       <input id="aId" autocomplete="off" autocapitalize="characters" placeholder="Ej. 10345">
       <label class="lbl">Tamaño</label>
@@ -636,8 +648,7 @@ async function formAlta(){
       <label class="lbl" for="notas">Notas <span class="hint">· opcional: estado, daños, desde cuándo está ahí…</span></label><textarea id="notas"></textarea></div>
     <button class="btn alt" onclick="menuCont()">Cancelar</button>`, 'Registrar', guardarAltaUI);
   $('aId').onkeydown = e => { if (e.key === 'Enter') agregarAlta(); };
-  $('cli').onchange = () => { $('cliAv').innerHTML = $('cli').value && D.c.clientes.indexOf($('cli').value.trim()) < 0
-    ? '<div class="aviso warn">Cliente nuevo: la oficina lo dará de alta.</div>' : ''; };
+  ligarCliente();
   gps();
 }
 function agregarAlta(){
@@ -656,7 +667,9 @@ function pintarAltas(){
 }
 function guardarAltaUI(){
   if ($('aId').value.trim()){ if (!F.cap) return alert('Elige el tamaño del ' + $('aId').value.trim().toUpperCase() + ' y toca Agregar a la lista.'); agregarAlta(); if ($('aId').value.trim()) return; }
-  const cli = $('cli').value.trim();
+  $('cli').onchange();
+  const cli = $('cli').value.trim().replace(/\s+/g, ' ');
+  if (cli && cli.length < 3) return alert('Escribe el nombre completo del cliente.');
   const err = !cli ? 'Falta el cliente.' : !F.items.length ? 'Agrega al menos un contenedor (número y tamaño).' : !F.foto ? 'Falta la foto. Tómala con la cámara en este momento.' : '';
   if (err) return alert(err);
   enviar('guardarAlta', { cliente: cli, items: F.items, notas: $('notas').value.trim(), foto: F.foto, lat: F.lat, lng: F.lng, uid: F.uid }, menuCont);
