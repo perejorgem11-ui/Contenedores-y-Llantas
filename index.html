@@ -1122,7 +1122,18 @@ arrancar();
 </script>
 <script>
 if (!window.API_URL) document.getElementById('v').innerHTML = '<div class="card err">Falta la liga del script en el archivo config.js.</div>';
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+  // El sw avisa cuando bajó una versión nueva: se ofrece recargar
+  navigator.serviceWorker.addEventListener('message', ev => {
+    if (ev.data !== 'nueva' || document.getElementById('nuevaVer')) return;
+    const d = document.createElement('div'); d.id = 'nuevaVer';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#2B5C96;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);font-weight:600';
+    d.innerHTML = '<span style="flex:1">Hay una versión nueva de la app</span><button style="background:#fff;color:#2B5C96;border:0;border-radius:8px;padding:8px 12px;font-weight:700">Actualizar</button>';
+    d.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(d);
+  });
+}
 </script>
 </body>
 </html>
