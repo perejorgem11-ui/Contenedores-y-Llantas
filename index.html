@@ -771,7 +771,12 @@ function cargarLlantas(){
 function menuLlantas(){ document.body.classList.remove('ancho'); return alInstante('l', cargarLlantas, pintarMenuLlantas); }
 function pintarMenuLlantas(){
   const u = S.get('ultUnidad', '');
-  vista(`<div class="card"><label class="lbl" for="uni">Unidad</label>
+  const m = S.get('modoLl', 'Cambio');
+  vista(`<div class="card"><label class="lbl">¿Qué vas a registrar?</label>
+    <div class="seg" id="modoLl">${[['Cambio', '🔁 Cambio / montaje'], ['Talacha', '🔧 Talacha']].map(([k, t]) =>
+      `<button type="button" aria-pressed="${k === m}" onclick="modoLlanta('${k}')">${t}</button>`).join('')}</div>
+    <p class="hint" id="modoHint" style="margin:8px 0 0">${m === 'Talacha' ? 'Reparación sin cambiar la llanta: se queda puesta.' : 'Montar, cambiar, quitar o medir una llanta.'}</p></div>
+    <div class="card"><label class="lbl" for="uni">Unidad</label>
     <select id="uni" onchange="S.set('ultUnidad',this.value);verUnidad()"><option value="">Elige la unidad</option>
     ${D.l.unidades.map(x => `<option ${x[0] == u ? 'selected' : ''}>${esc(x[0])}</option>`).join('')}</select>
     <div id="uniInfo"></div></div>
@@ -782,12 +787,18 @@ function pintarMenuLlantas(){
     ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Cambiar de sección</button>' : LIGA_AVISO()}</div>`);
   verUnidad();
 }
+function modoLlanta(k){
+  S.set('modoLl', k);
+  $('modoLl').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', (i === 0) === (k === 'Cambio')));
+  $('modoHint').textContent = k === 'Talacha' ? 'Reparación sin cambiar la llanta: se queda puesta.' : 'Montar, cambiar, quitar o medir una llanta.';
+  verUnidad();
+}
 function unidadSel(){ const n = $('uni') ? $('uni').value : S.get('ultUnidad', ''); return D.l.unidades.find(x => String(x[0]) === String(n)); }
 function llanta(id){ return D.l.llantas.find(x => String(x[0]).toUpperCase() === String(id).toUpperCase()); }
 function verUnidad(){
   const u = unidadSel();
   if (!u){ $('posGrid').innerHTML = ''; $('uniInfo').innerHTML = ''; return; }
-  $('uniInfo').innerHTML = `<p class="hint">Último horómetro: <b>${esc(u[2] || '—')}</b> · toca una posición</p>`;
+  $('uniInfo').innerHTML = `<p class="hint">Último horómetro: <b>${esc(u[2] || '—')}</b> · toca ${S.get('modoLl', 'Cambio') === 'Talacha' ? 'la posición de la llanta que se reparó' : 'una posición'}</p>`;
   $('posGrid').innerHTML = `<div class="pos">${u[3].map((id, k) => {
     const n = k + 1, no = id === '—' || n > u[1], dup = /^⚠/.test(id), l = !dup && id ? llanta(id) : null;
     return `<button class="${no ? 'no' : !id ? 'vacia' : dup ? 'dup' : ''}" onclick="accionPos(${n})"><b>P${n}</b>${no ? '' : !id ? 'vacía' : esc(id) + (l && l[6] !== '' ? ' · ' + esc(l[6]) + ' mm' : '')}</button>`;
@@ -795,6 +806,7 @@ function verUnidad(){
 }
 function accionPos(n){
   const u = unidadSel(), id = u[3][n - 1];
+  if (S.get('modoLl', 'Cambio') === 'Talacha') return formLlanta('Reparación', n, id && !/^⚠/.test(id) ? id : '');
   if (!id) return formLlanta('Montaje', n, '');
   if (/^⚠/.test(id)) return alert('En P' + n + ' el control tiene 2 o más llantas. Avisa a la oficina para corregirlo; mientras, usa Desmontar y escribe el número de la que quitas.') || formLlanta('Desmontaje', n, '');
   vista(`<h2>${esc(u[0])} · P${n}</h2><p>${esGallito(id) ? 'Tiene puesto un <b>gallito</b>' : 'Llanta montada: <b>' + esc(id) + '</b>'}</p><div class="stack">
@@ -824,7 +836,8 @@ function formLlanta(tipo, n, idSale){
   vista(`<h2>${titulo}</h2><p class="hint">${esc(u[0])} · posición P${n} · ${new Date().toLocaleDateString('es-MX', { dateStyle: 'medium' })}</p>
     ${tipo !== 'Inspección' ? `<div class="card"><label class="lbl" for="horo">Horómetro de la unidad</label>
       <input id="horo" type="number" inputmode="decimal" placeholder="Último: ${esc(u[2] || '—')}"><div id="horoAv"></div></div>` : ''}
-    ${tipo === 'Reparación' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
+    ${tipo === 'Reparación' ? `<div class="card"><label class="lbl" for="sId">Llanta <span class="hint">· folio tatuado</span></label><input id="sId" autocapitalize="characters" autocomplete="off" placeholder="Folio o GALLITO" value="${esc(idSale)}">
+      <button type="button" class="btn alt small" style="margin-top:8px" onclick="ponerGallito('sId')">🐓 Es gallito</button>
       <label class="lbl" for="rTipo">Tipo de reparación</label><select id="rTipo">${opciones(D.l.reparaciones || ['Ponchadura', 'Parche / vulcanizado', 'Válvula', 'Talón / asentar', 'Otra'])}</select>
       <label class="lbl" for="sProf">mm que tiene${esGallito(idSale) ? ' <span class="hint">· opcional (gallito)</span>' : ''}</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
     ${tipo === 'Inspección' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
@@ -860,6 +873,7 @@ function formLlanta(tipo, n, idSale){
 function esGallito(v){ return /^gallito$/i.test(String(v || '').trim()); }
 function ponerGallito(campo){ $(campo).value = 'GALLITO'; campo === 'sId' ? actSale() : actEntra(); }
 function actSale(){
+  if (!$('sDet')) return;
   const v = $('sId').value.trim();
   $('sDet').classList.toggle('hide', esGallito(v) || (F.tipo === 'Montaje' && !v));
 }
