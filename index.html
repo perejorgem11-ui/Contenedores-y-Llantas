@@ -433,6 +433,7 @@ function oLlantas(){
   const E = Object.fromEntries(O.llantas.estados), M = O.metricas;
   return `<div class="kpis">${kpi('Montadas', E['Montada'] || 0)}${kpi('En almacén', E['En almacén'] || 0, 'ok')}${kpi('Profundidad baja', O.llantas.profBaja, O.llantas.profBaja ? 'bad' : 'ok')}
     ${kpi('Sin destino', E['Desmontada sin destino'] || 0, E['Desmontada sin destino'] ? 'warn' : 'ok')}${kpi('Posiciones con 2+', O.llantas.posDup, O.llantas.posDup ? 'bad' : 'ok')}</div>
+    <div style="margin:12px 0"><button class="btn" onclick="formCompra()">🧾 Registrar compra de llantas</button></div>
     ${M ? oMetricas(M) : '<div class="card"><p>Las métricas de duración, causas y gasto aparecen después de la primera copia a SharePoint.</p></div>'}
     <div class="grid2o"><div class="card"><h3>En almacén por medida</h3><table class="t"><tr><th>Medida</th><th class="n">Llantas</th></tr>
       ${O.llantas.almacen.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td></tr>`).join('') || '<tr><td colspan="2" class="cero">Sin llantas en almacén</td></tr>'}</table></div>
@@ -776,7 +777,6 @@ function pintarMenuLlantas(){
     <div id="uniInfo"></div></div>
     <div id="posGrid"></div>
     <div class="stack" style="margin-top:12px">
-    <button class="big" style="min-height:70px" onclick="formCompra()"><span class="ic">🧾</span><span>Registrar compra<small>Llantas nuevas o renovadas, con su folio tatuado</small></span></button>
     <button class="btn alt" onclick="formOtro()">Renovación · garantía · desecho</button>
     <button class="btn alt" onclick="verHoy()">Lo que registré hoy</button>
     ${variasSecciones() ? '<button class="btn alt" onclick="inicio()">← Cambiar de sección</button>' : LIGA_AVISO()}</div>`);
@@ -800,8 +800,8 @@ function accionPos(n){
   vista(`<h2>${esc(u[0])} · P${n}</h2><p>${esGallito(id) ? 'Tiene puesto un <b>gallito</b>' : 'Llanta montada: <b>' + esc(id) + '</b>'}</p><div class="stack">
     <button class="big" onclick="formLlanta('Cambio',${n},'${esc(id)}')"><span class="ic">🔁</span><span>Cambiar<small>Sale esta, entra otra</small></span></button>
     <button class="big" onclick="formLlanta('Desmontaje',${n},'${esc(id)}')"><span class="ic">⬇️</span><span>Solo quitar<small>Queda vacía</small></span></button>
-    ${esGallito(id) ? '' : `<button class="big" onclick="formLlanta('Reparación',${n},'${esc(id)}')"><span class="ic">🔧</span><span>Reparar (talacha)<small>Se queda puesta</small></span></button>
-    <button class="big" onclick="formLlanta('Inspección',${n},'${esc(id)}')"><span class="ic">📏</span><span>Medir profundidad<small>Inspección</small></span></button>`}
+    <button class="big" onclick="formLlanta('Reparación',${n},'${esc(id)}')"><span class="ic">🔧</span><span>Reparar (talacha)<small>Se queda puesta</small></span></button>
+    ${esGallito(id) ? '' : `<button class="big" onclick="formLlanta('Inspección',${n},'${esc(id)}')"><span class="ic">📏</span><span>Medir profundidad<small>Inspección</small></span></button>`}
     <button class="btn alt" onclick="menuLlantas()">← Regresar</button></div>`);
 }
 function opciones(lista, sel){ return '<option value="">Elige</option>' + lista.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
@@ -826,7 +826,7 @@ function formLlanta(tipo, n, idSale){
       <input id="horo" type="number" inputmode="decimal" placeholder="Último: ${esc(u[2] || '—')}"><div id="horoAv"></div></div>` : ''}
     ${tipo === 'Reparación' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
       <label class="lbl" for="rTipo">Tipo de reparación</label><select id="rTipo">${opciones(D.l.reparaciones || ['Ponchadura', 'Parche / vulcanizado', 'Válvula', 'Talón / asentar', 'Otra'])}</select>
-      <label class="lbl" for="sProf">mm que tiene</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
+      <label class="lbl" for="sProf">mm que tiene${esGallito(idSale) ? ' <span class="hint">· opcional (gallito)</span>' : ''}</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
     ${tipo === 'Inspección' ? `<div class="card"><label class="lbl" for="sId">Llanta</label><input id="sId" autocapitalize="characters" value="${esc(idSale)}">
       <label class="lbl" for="sProf">Profundidad (mm)</label><input id="sProf" type="number" inputmode="decimal"></div>` : ''}
     ${sale ? `<div class="card"><label class="lbl" for="sId">Llanta que sale${tipo === 'Montaje' ? ' <span class="hint">· solo si había una puesta</span>' : ''}</label>
@@ -851,7 +851,7 @@ function formLlanta(tipo, n, idSale){
     $('horoAv').innerHTML = v && ult && v < ult ? '<div class="aviso bad">Es menor al último horómetro (' + esc(u[2]) + '). Revísalo.</div>' : ''; };
   if ($('eId')) $('eId').onchange = () => { const v = $('eId').value.trim(), l = llanta(v);
     if (esGallito(v)) return actEntra();
-    $('eAv').innerHTML = !v ? '' : !l ? '<div class="aviso warn">Ese folio no está en el control. Si es nueva, primero registra la compra.</div>'
+    $('eAv').innerHTML = !v ? '' : !l ? '<div class="aviso warn">Ese folio no está en el control. Si es nueva, pide a la oficina que registre la compra.</div>'
       : l[3] !== 'En almacén' ? '<div class="aviso warn">Según el control está: ' + esc(l[3]) + ' ' + esc(l[4]) + '</div>' : '';
     if (l && l[7]) elegir('eCond', l[7], condEntra); };
   if ($('sId') && $('sDet')) actSale();
@@ -893,14 +893,20 @@ async function guardarLlanta(){
     : s && !s.id ? 'la llanta que sale' : s && !sg && !F.sCat ? 'por qué se quita (desgaste, daño u otro)' : s && !sg && !s.causa ? (F.sCat === 'Daño' ? 'qué daño tiene' : 'el motivo')
     : s && !sg && F.sCat === 'Desgaste' && !s.prof ? 'cuántos mm tiene al retirarla' : s && !sg && !s.destino ? 'a dónde va la llanta que sale'
     : e && !e.id ? 'la llanta que entra' : e && !eg && !e.cond ? 'cómo entra (nueva, renovada o seminueva)' : e && !eg && e.cond === 'Seminueva' && !e.prof ? 'con cuántos mm se monta la seminueva'
-    : F.tipo === 'Reparación' && !r.id ? 'la llanta' : F.tipo === 'Reparación' && !r.rep ? 'el tipo de reparación' : F.tipo === 'Reparación' && !r.prof ? 'los mm que tiene'
+    : F.tipo === 'Reparación' && !r.id ? 'la llanta' : F.tipo === 'Reparación' && !r.rep ? 'el tipo de reparación' : F.tipo === 'Reparación' && !r.prof && !esGallito(r.id) ? 'los mm que tiene'
     : F.tipo === 'Inspección' && (!r.id || !r.prof) ? 'la llanta y la profundidad' : '';
   if (falta) return alert('Falta ' + falta + '.');
   enviar('guardarLlantas', r, menuLlantas);
 }
 
 /* Compra: una factura con una o varias llantas; cada llanta con su folio tatuado. */
-function formCompra(){
+async function formCompra(){
+  if (!ofiPin || Date.now() > ofiHasta){ cerrarCandado(); return pinOficina('llantas'); }
+  document.body.classList.remove('ancho');
+  if (!D.l || !D.l.llantas || !D.l.llantas.length){
+    vista('<p class="hint">Cargando…</p>');
+    try { D.l = await run('datosLlantas', ofiPin); S.set('dl', D.l); } catch(e){ D.l = D.l || S.get('dl', null) || { llantas: [], unidades: [] }; }
+  }
   const hoy = new Date(), iso = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   F = { uid: uid(), foto: '', ids: [], cond: '' };
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
@@ -921,7 +927,7 @@ function formCompra(){
       <div id="cLista"></div></div>
     <div class="card"><label class="lbl">Foto de la factura <span class="hint">· opcional</span></label>${campoFoto(false)}
       <label class="lbl" for="notas">Notas <span class="hint">· opcional</span></label><textarea id="notas"></textarea></div>
-    <button class="btn alt" onclick="menuLlantas()">Cancelar</button>`, 'Guardar compra', guardarCompraUI);
+    <button class="btn alt" onclick="oficina('llantas')">Cancelar</button>`, 'Guardar compra', guardarCompraUI);
   $('cId').onkeydown = e => { if (e.key === 'Enter') agregarFolio(); };
   pintarFolios();
 }
@@ -945,7 +951,7 @@ function pintarFolios(){
       ${l ? '<div class="aviso bad">Este folio ya existe en el control (' + esc(l[3]) + '). Revisa el tatuaje.</div>' : ''}</div>`; }).join('') +
     (F.ids.length ? `<p style="margin:10px 0 0"><b>${F.ids.length}</b> llanta(s)${precio ? ' × ' + dinero(precio) + ' = <b>' + dinero(precio * F.ids.length) + '</b>' : ''}</p>` : '');
 }
-function guardarCompraUI(){
+async function guardarCompraUI(){
   if ($('cId').value.trim()) agregarFolio();
   const v = id => $(id).value.trim();
   const r = { fecha: v('cFecha'), proveedor: v('cProv'), factura: v('cFact'), cond: F.cond, marca: v('cMarca'), medida: v('cMed'), uso: v('cUso'),
@@ -955,7 +961,18 @@ function guardarCompraUI(){
   if (falta) return alert('Falta ' + falta + '.');
   if (rep.length) return alert('Estos folios ya existen en el control: ' + rep.join(', ') + '. Quítalos o corrígelos.');
   if (!r.precio && !confirm('No escribiste el precio. Sin precio no sale en el gasto por mes. ¿Guardar así?')) return;
-  enviar('guardarCompra', r, menuLlantas);
+  if (!ofiPin || Date.now() > ofiHasta){ cerrarCandado(); return pinOficina('llantas', 'Se cerró Oficina. Entra de nuevo y vuelve a capturar la compra.'); }
+  $('barBtn').disabled = true; $('barBtn').textContent = 'Guardando…';
+  try {
+    const x = await run('guardarCompra', ofiPin, r);
+    O = null; if (yo && yo.llan) cargarLlantas().catch(() => {});
+    vista(`<div class="card center"><div style="font-size:54px">✅</div><h2>Compra registrada</h2><div class="folio">${esc(x.folio)}</div>
+      <p class="hint">${esc(x.n || r.ids.length)} llanta(s). Ya las pueden montar con su folio.</p></div>`, 'Listo', () => oficina('llantas'));
+  } catch(e){
+    $('barBtn').disabled = false; $('barBtn').textContent = 'Guardar compra';
+    if (/PIN incorrecto|Sin acceso/.test(errorDe(e))){ cerrarCandado(); return pinOficina('llantas', 'Ese PIN ya no tiene acceso a Oficina.'); }
+    alert('No se guardó: ' + errorDe(e) + '\nRevisa la señal y vuelve a tocar Guardar compra.');
+  }
 }
 function formOtro(){
   F = { uid: uid(), foto: '' };
